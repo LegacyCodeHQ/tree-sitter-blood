@@ -3,8 +3,19 @@
 A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for the
 [Blood programming language](https://github.com/anomalyco/blood).
 
-> **Placeholder.** Blood's compiler and language docs are not public yet. The
-> grammar accepts any text and recognizes no Blood syntax. It is not published.
+> **Work in progress.** Blood's compiler and language docs are not public yet.
+> The grammar recognizes only part of Blood's syntax. It is not published.
+
+## Target
+
+Blood 0.0.2, as written in code built with that compiler:
+
+- [anomalyco/thorn](https://github.com/anomalyco/thorn) at `e651075`
+- [anomalyco/psychoscript](https://github.com/anomalyco/psychoscript) at
+  `b0457eb`, the commit thorn pins, including `blood/ARCHITECTURE.md`
+
+Syntax is added only when these sources use it. Results will be checked against
+Blood's own parser once the compiler is released.
 
 ## Development
 

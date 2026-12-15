@@ -4,5 +4,15 @@
     "named": true,
     "root": true,
     "fields": {}
+  },
+  {
+    "type": "comment",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "doc_comment",
+    "named": true,
+    "extra": true
   }
 ]

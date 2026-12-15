@@ -7,14 +7,18 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-// Placeholder: accepts any text and exposes no Blood syntax. Replace `_text`
-// with real rules once the Blood compiler and language docs are published.
 export default grammar({
   name: "blood",
 
-  rules: {
-    source_file: $ => repeat($._text),
+  extras: $ => [/\s/, $.comment, $.doc_comment],
 
-    _text: _ => /\S+/,
+  rules: {
+    source_file: _ => blank(),
+
+    // Blood has line comments only; `///` starts a doc comment. `///` also
+    // matches `//.*`, so the doc comment needs the higher lexical precedence.
+    comment: _ => token(seq("//", /.*/)),
+
+    doc_comment: _ => token(prec(1, seq("///", /.*/))),
   },
 });
