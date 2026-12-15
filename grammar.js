@@ -251,6 +251,7 @@ export default grammar({
       $.integer_literal,
       $.string_literal,
       $.c_string_literal,
+      $.char_literal,
       $.list_expression,
       $.unary_expression,
       $.binary_expression,
@@ -409,6 +410,10 @@ export default grammar({
     list_expression: _ => seq("[", "]"),
 
     boolean_literal: _ => choice("true", "false"),
+
+    // `'a'`, `'\n'`, `'\''`. The sources compare them with bytes such as
+    // `s.byte(i)`.
+    char_literal: _ => token(seq("'", choice(/[^'\\\n]/, /\\['"\\nrt0]/), "'")),
 
     // `"…"` and `"""…"""`. Both may span lines; in the triple-quoted form a
     // lone `"` or `""` is plain text.
