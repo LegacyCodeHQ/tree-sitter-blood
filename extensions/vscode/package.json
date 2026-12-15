@@ -1,0 +1,62 @@
+{
+  "name": "blood",
+  "displayName": "Blood",
+  "description": "Blood language support: go-to-definition, references, hover, completion, and a file icon.",
+  "version": "0.0.1",
+  "publisher": "legacycodehq",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LegacyCodeHQ/tree-sitter-blood.git",
+    "directory": "extensions/vscode"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "blood",
+        "aliases": [
+          "Blood"
+        ],
+        "extensions": [
+          ".blood"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/blood-light.svg",
+          "dark": "./icons/blood-dark.svg"
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Blood",
+      "properties": {
+        "blood.server.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `blood-language-server`. Leave empty to use the one on your PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "bun build src/extension.ts --target=node --format=cjs --minify --external vscode --outfile dist/extension.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun run typecheck && bun test ./test"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "~1.91.0",
+    "typescript": "^7.0.2"
+  }
+}

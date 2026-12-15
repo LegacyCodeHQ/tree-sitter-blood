@@ -63,3 +63,19 @@ jobs:
           bun-version: '1.4.4'
       - run: bun run test
         working-directory: extensions/zed/blood-icon-theme
+
+  vscode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun ci
+      - run: bun run test
+        working-directory: extensions/vscode
+      - run: bun run build
+        working-directory: extensions/vscode

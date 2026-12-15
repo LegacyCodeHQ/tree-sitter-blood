@@ -7,6 +7,7 @@ This repository holds Blood language tooling, one project per folder:
 - `blood-language-server/`: the Rust language server.
 - `extensions/zed/blood/` and `extensions/zed/blood-icon-theme/`: the Zed
   extensions for the language and the file icon.
+- `extensions/vscode/`: the VS Code extension.
 
 ## Before adding syntax
 

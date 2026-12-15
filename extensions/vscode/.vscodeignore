@@ -1,0 +1,6 @@
+# Only the bundled extension, its manifest, configuration, icons and license ship.
+src/**
+test/**
+node_modules/**
+tsconfig.json
+.gitignore
