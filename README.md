@@ -56,6 +56,9 @@ Rebuild the Node binding first with `npx node-gyp rebuild`.
 `bun run highlight-coverage` runs `queries/highlights.scm` over the same files
 and lists any tokens left without a highlight.
 
+`bun run tree-checks` searches the same parse trees for shapes that only a wrong
+reading produces, such as a call on the result of `is`.
+
 The Rust and Go bindings are tested with `cargo test` and `go test ./...`.
 See [AGENTS.md](AGENTS.md) before changing the grammar.
 
