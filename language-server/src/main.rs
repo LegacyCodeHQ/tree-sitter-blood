@@ -328,7 +328,7 @@ mod tests {
             "textDocument": { "uri": native }, "position": { "line": 1, "character": 4 } }))).unwrap();
         let Message::Response(shown) = client.receiver.recv().unwrap() else { panic!("expected a response") };
         assert_eq!(shown.response_result.unwrap()["contents"], json!({
-            "kind": "markdown", "value": "```blood\nfn ok(rc: i32) needs { Sys } fails { Problem }\n```" }));
+            "kind": "markdown", "value": "```blood\nfn ok(rc: i32) needs { Sys } fails { Problem };\n```" }));
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();

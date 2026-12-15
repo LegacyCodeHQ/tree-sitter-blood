@@ -740,9 +740,22 @@ fn describe<'a>(document: &'a Document, name: Node<'a>, declarations: &[Declarat
     }
     item = item.parent()?;
     let text = |n: Node| one_line(document.text_of(n));
+    // Each form parses on its own, so editors can highlight it; see the fragments the grammar
+    // accepts at the top of a file.
     let code = match item.kind() {
-        "function_declaration" | "function_signature" => signature(document, item),
-        "struct_declaration" | "enum_declaration" | "service_declaration" | "layer_declaration" => {
+        "function_declaration" | "function_signature" => format!("{};", signature(document, item)),
+        "struct_declaration" | "enum_declaration" | "service_declaration" => document.text_of(item).trim().to_string(),
+        "enum_variant" => {
+            let owner = item.parent().and_then(|list| list.parent()).and_then(|e| e.child_by_field_name("name"))?;
+            format!("enum {} {{ {} }}", one_line(document.text_of(owner)), text(item))
+        }
+        "parameter" => {
+            // The pass mode, `mut` or `move`, is not part of the `name: Type` form.
+            let name = item.child_by_field_name("name")?;
+            let ty = item.child_by_field_name("type")?;
+            format!("{}: {}", document.text_of(name), one_line(document.text_of(ty)))
+        }
+        "layer_declaration" => {
             let end = item.child_by_field_name("body").or_else(|| item.child_by_field_name("value")).map_or(item.end_byte(), |b| b.start_byte());
             let header = one_line(&document.text[item.start_byte()..end]);
             header.trim_end_matches(&[' ', '='][..]).to_string()
@@ -756,7 +769,7 @@ fn describe<'a>(document: &'a Document, name: Node<'a>, declarations: &[Declarat
                 one_line(full).trim_end_matches(';').to_string()
             }
         }
-        "enum_variant" | "field_declaration" | "parameter" | "loop_binding" => text(item),
+        "field_declaration" | "loop_binding" => text(item),
         "let_declaration" => {
             let name_text = strip_raw(document.text_of(name));
             match type_of_let(document, name, declarations) {
@@ -1234,7 +1247,7 @@ mod tests {
         let main = "fn main() {\n    ok|(fd)?\n}\n";
         assert_eq!(
             hover(&[("native.blood", native), ("main.blood", main)], "main.blood").as_deref(),
-            Some("```blood\nfn ok(rc: i32) needs { Sys } fails { Problem }\n```\n\nFails when a native call returns a negative code.")
+            Some("```blood\nfn ok(rc: i32) needs { Sys } fails { Problem };\n```\n\nFails when a native call returns a negative code.")
         );
     }
 
@@ -1244,6 +1257,22 @@ mod tests {
         assert_eq!(hover(&[("main.blood", main)], "main.blood").as_deref(), Some("```blood\nlet width: u64\n```"));
         let main = "fn f(rc: i32) -> u64 {\n    let width: u64 = 4\n    width + rc|\n}\n";
         assert_eq!(hover(&[("main.blood", main)], "main.blood").as_deref(), Some("```blood\nrc: i32\n```"));
+    }
+
+    /// Editors highlight a hover's code block by parsing it as a Blood file, so it must parse.
+    #[test]
+    fn every_hover_snippet_parses() {
+        let model = format!("{MODEL}/// A failure.\nstruct Problem {{ message: str }}\nconst MAX_ROWS: u64 = 10\nfn ok(rc: i32) needs {{ Sys }} fails {{ Problem }} {{}}\n");
+        let main = "fn f(mut vm: Vm, cfg: Config, p: Problem) -> u64 {\n    let width: u64 = 4\n    let c = Config { root: \"\", offline: false }\n    ok(1)?\n    Sys.status(row)\n    let q = Part.Sym { set: 1 }\n    cfg.root\n    vm.heap.objs\n    width + MAX_ROWS\n    c\n}\n";
+        let w = workspace(&[("model.blood", &model), ("main.blood", main)]);
+        let names = ["vm", "cfg", "Problem", "width", "c", "ok", "status", "Sym", "root", "objs", "MAX_ROWS"];
+        for name in names {
+            let offset = main.rfind(name).unwrap();
+            let text = w.hover(Path::new("main.blood"), offset).unwrap_or_else(|| panic!("no hover for {name}"));
+            let code = text.trim_start_matches("```blood\n").split("\n```").next().unwrap();
+            let tree = Document::parse(code.to_string());
+            assert!(!tree.tree.root_node().has_error(), "hover for {name} does not parse: {code}");
+        }
     }
 
     #[test]
@@ -1264,7 +1293,7 @@ mod tests {
         let main = "fn f(p: Problem|) -> u64 { MAX_ROWS }\n";
         assert_eq!(
             hover(&[("model.blood", model), ("main.blood", main)], "main.blood").as_deref(),
-            Some("```blood\nstruct Problem\n```\n\nA failure shown to the user.")
+            Some("```blood\nstruct Problem { message: str }\n```\n\nA failure shown to the user.")
         );
         let main = "fn f(p: Problem) -> u64 { MAX_ROWS| }\n";
         assert_eq!(hover(&[("model.blood", model), ("main.blood", main)], "main.blood").as_deref(), Some("```blood\nconst MAX_ROWS: u64 = 10\n```"));
