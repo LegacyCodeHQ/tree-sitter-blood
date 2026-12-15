@@ -1,0 +1,165 @@
+================================================================================
+Function without parameters
+================================================================================
+
+fn heap_new() -> Heap {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    return_type: (type_identifier)
+    body: (block)))
+
+================================================================================
+Function with parameters and a generic return type
+================================================================================
+
+fn multi_literal(needles: [str], ascii_case_insensitive: bool) -> Option<Teddy> {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (slice_type
+          element: (type_identifier)))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (generic_type
+      type: (type_identifier)
+      type_arguments: (type_arguments
+        (type_identifier)))
+    body: (block)))
+
+================================================================================
+Function without a return type
+================================================================================
+
+@inline
+fn heap_drop_prop_idx(mut heap: Heap, oid: u64) {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (attribute
+      name: (identifier))
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    body: (block)))
+
+================================================================================
+Private function with mut and move parameters
+================================================================================
+
+priv fn snap_place_namespace(mut heap: Heap, idx: u64, cap: u64, move n: NamespaceObj) -> bool {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (visibility_modifier)
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (type_identifier)
+    body: (block)))
+
+================================================================================
+Method with parameters on separate lines
+================================================================================
+
+fn Scanner.from_tables(
+    first: [u16; 128],
+    eof: u64,
+    move edges: buf<Edge>,
+) -> std.Option<Scanner> {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (scoped_identifier
+      scope: (identifier)
+      name: (identifier))
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (array_type
+          element: (type_identifier)
+          length: (integer_literal)))
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)))))
+    return_type: (generic_type
+      type: (scoped_type_identifier
+        scope: (identifier)
+        name: (type_identifier))
+      type_arguments: (type_arguments
+        (type_identifier)))
+    body: (block)))
+
+================================================================================
+Exported function
+================================================================================
+
+@export("ps_runtime_register_namespace")
+fn ps_runtime_register_namespace(rt: u64, name: [u8], keys_cb: u64) -> i32 {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (attribute
+      name: (identifier)
+      arguments: (arguments
+        (string_literal
+          (string_content))))
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (slice_type
+          element: (type_identifier)))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (type_identifier)
+    body: (block)))

@@ -37,7 +37,40 @@ export default grammar({
       repeat($._declaration),
     ),
 
-    _declaration: $ => $.struct_declaration,
+    _declaration: $ => choice($.struct_declaration, $.function_declaration),
+
+    // `fn name(params) -> T { … }`. A dotted name such as `Teddy.find` or
+    // `regex.ucd.gc_mask` declares a method or a namespaced function; the
+    // parser cannot tell which.
+    function_declaration: $ => seq(
+      repeat($.attribute),
+      optional($.visibility_modifier),
+      "fn",
+      field("name", choice($.identifier, $.scoped_identifier)),
+      field("parameters", $.parameters),
+      optional(seq("->", field("return_type", $._type))),
+      field("body", $.block),
+    ),
+
+    // A trailing comma ends parameter lists that span lines.
+    parameters: $ => seq(
+      "(",
+      optional(seq(sep1($.parameter, ","), optional(","))),
+      ")",
+    ),
+
+    parameter: $ => seq(
+      optional($.parameter_mode),
+      field("name", $.identifier),
+      ":",
+      field("type", $._type),
+    ),
+
+    // How the argument is passed. Call sites repeat it: `f(mut vm, x)`.
+    parameter_mode: _ => choice("mut", "move"),
+
+    // Statements come later.
+    block: _ => seq("{", "}"),
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
