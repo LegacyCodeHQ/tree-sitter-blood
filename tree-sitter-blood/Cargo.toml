@@ -9,7 +9,7 @@ license = "Apache-2.0"
 name = "tree-sitter-blood"
 readme = "README.md"
 repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
-version = "0.0.1"
+version = "0.0.1-alpha.0"
 
 build = "bindings/rust/build.rs"
 include = [ "bindings/rust/*", "grammar.js", "queries/*", "src/*", "tree-sitter.json", "/LICENSE" ]
