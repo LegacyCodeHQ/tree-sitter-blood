@@ -1,4 +1,4 @@
-module github.com/LegacyCodeHQ/tree-sitter-blood/grammar
+module github.com/LegacyCodeHQ/tree-sitter-blood/tree-sitter-blood
 
 go 1.23
 

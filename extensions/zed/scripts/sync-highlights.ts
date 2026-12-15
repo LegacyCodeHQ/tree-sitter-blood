@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
-const source = join(root, "../../grammar/queries/highlights.scm");
+const source = join(root, "../../tree-sitter-blood/queries/highlights.scm");
 const target = join(root, "languages/blood/highlights.scm");
 
 // Zed themes have no styles for these names, so they map to the nearest one Zed has.
@@ -37,7 +37,7 @@ export function zedHighlights(query: string): string {
     const renamed = RENAMES.get(name);
     return renamed ? `@${renamed}` : match;
   });
-  return `; Generated from grammar/queries/highlights.scm by \`bun run sync-highlights\`.\n; Edit that file, not this one.\n\n${body}`;
+  return `; Generated from tree-sitter-blood/queries/highlights.scm by \`bun run sync-highlights\`.\n; Edit that file, not this one.\n\n${body}`;
 }
 
 if (import.meta.main) {

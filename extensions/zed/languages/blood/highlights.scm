@@ -1,4 +1,4 @@
-; Generated from grammar/queries/highlights.scm by `bun run sync-highlights`.
+; Generated from tree-sitter-blood/queries/highlights.scm by `bun run sync-highlights`.
 ; Edit that file, not this one.
 
 ; Later patterns take precedence, so general patterns come first and specific

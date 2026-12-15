@@ -17,13 +17,18 @@ function pinnedCommit(): string {
   return commit;
 }
 
-test("the manifest pins the grammar in grammar/", () => {
+/** The grammar's folder at the pinned commit. */
+function pinnedPath(): string {
+  return /^path = "([^"]+)"$/m.exec(read("extension.toml"))?.[1] ?? ".";
+}
+
+test("the manifest pins the grammar", () => {
   const manifest = read("extension.toml");
   // Zed's registry asks for an ID like the language's name, without "zed" or "extension".
   expect(manifest).toMatch(/^id = "blood"$/m);
   expect(manifest).toMatch(/^name = "Blood"$/m);
   expect(manifest).toMatch(/^\[grammars\.blood\]$/m);
-  expect(manifest).toMatch(/^path = "grammar"$/m);
+  expect(manifest).toMatch(/^path = "(grammar|tree-sitter-blood)"$/m);
   pinnedCommit();
   const config = read("languages/blood/config.toml");
   expect(config).toMatch(/^grammar = "blood"$/m);
@@ -41,8 +46,8 @@ test("the manifest starts the language server for Blood files", () => {
 
 test("the pinned commit has the node types the queries were written against", () => {
   // Queries compile against the working grammar below; a stale pin would hide a mismatch.
-  const pinned = execFileSync("git", ["show", `${pinnedCommit()}:grammar/src/node-types.json`], { cwd: repo, encoding: "utf8" });
-  const current = readFileSync(join(repo, "grammar/src/node-types.json"), "utf8");
+  const pinned = execFileSync("git", ["show", `${pinnedCommit()}:${pinnedPath()}/src/node-types.json`], { cwd: repo, encoding: "utf8" });
+  const current = readFileSync(join(repo, "tree-sitter-blood/src/node-types.json"), "utf8");
   expect(pinned).toBe(current);
 });
 
@@ -53,7 +58,7 @@ test("every Zed query compiles against the grammar", () => {
 });
 
 test("the Zed highlights match the grammar's highlights", () => {
-  const source = readFileSync(join(repo, "grammar/queries/highlights.scm"), "utf8");
+  const source = readFileSync(join(repo, "tree-sitter-blood/queries/highlights.scm"), "utf8");
   expect(read("languages/blood/highlights.scm")).toBe(zedHighlights(source));
 });
 

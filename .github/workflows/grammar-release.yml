@@ -35,7 +35,7 @@ jobs:
       - run: bun ci
       - name: Check the tag matches every grammar version
         id: version
-        working-directory: grammar
+        working-directory: tree-sitter-blood
         shell: bash
         run: |
           tag="${GITHUB_REF_NAME#tree-sitter-blood-v}"
@@ -47,11 +47,11 @@ jobs:
           done
           echo "version=$tag" >> "$GITHUB_OUTPUT"
       - run: bun run check:generated
-        working-directory: grammar
+        working-directory: tree-sitter-blood
       - run: bun run test
-        working-directory: grammar
+        working-directory: tree-sitter-blood
       - name: Publish to npm
-        working-directory: grammar
+        working-directory: tree-sitter-blood
         shell: bash
         run: |
           # A version with a suffix, such as 0.0.2-alpha.0, must not become `latest`.

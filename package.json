@@ -3,7 +3,7 @@
   "private": true,
   "description": "Language tooling for Blood",
   "workspaces": [
-    "grammar",
+    "tree-sitter-blood",
     "extensions/zed",
     "extensions/zed-icon-theme"
   ],

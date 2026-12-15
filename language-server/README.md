@@ -1,7 +1,7 @@
 # Blood Language Server
 
 A language server for [Blood](https://github.com/anomalyco/blood), built on the
-Tree-sitter grammar in [`grammar/`](../grammar).
+Tree-sitter grammar in [`tree-sitter-blood/`](../tree-sitter-blood).
 
 It indexes every `.blood` file in the workspace and supports:
 
@@ -41,5 +41,5 @@ cargo test -p blood-language-server
 ```
 
 `cargo test -p blood-language-server -- --ignored --nocapture` indexes the
-sources `bun run coverage` downloads into `grammar/.sources` and reports how
+sources `bun run coverage` downloads into `tree-sitter-blood/.sources` and reports how
 many plain calls resolve.

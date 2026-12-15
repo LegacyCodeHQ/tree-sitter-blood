@@ -15,7 +15,7 @@
     "extensions/zed-icon-theme": {
       "name": "@legacycodehq/zed-blood-icon-theme",
     },
-    "grammar": {
+    "tree-sitter-blood": {
       "name": "@legacycodehq/tree-sitter-blood",
       "version": "0.0.1",
       "dependencies": {
@@ -35,7 +35,7 @@
     },
   },
   "packages": {
-    "@legacycodehq/tree-sitter-blood": ["@legacycodehq/tree-sitter-blood@workspace:grammar"],
+    "@legacycodehq/tree-sitter-blood": ["@legacycodehq/tree-sitter-blood@workspace:tree-sitter-blood"],
 
     "@legacycodehq/zed-blood": ["@legacycodehq/zed-blood@workspace:extensions/zed"],
 
