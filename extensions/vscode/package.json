@@ -30,8 +30,8 @@
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./icons/blood-light.svg",
-          "dark": "./icons/blood-dark.svg"
+          "light": "./icons/blood.svg",
+          "dark": "./icons/blood.svg"
         }
       }
     ],

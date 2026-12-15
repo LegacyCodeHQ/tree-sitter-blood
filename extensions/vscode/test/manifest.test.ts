@@ -13,6 +13,8 @@ test("the manifest registers Blood files with their configuration and icon", () 
   expect(() => JSON.parse(read(language.configuration))).not.toThrow();
   for (const icon of Object.values<string>(language.icon)) {
     expect(existsSync(join(root, icon))).toBe(true);
+    // VS Code shows file icons in their own colors, so the drop uses Blood's red from blood-lang.org.
+    expect(read(icon)).toContain('fill="#dc1f3a"');
   }
 });
 
