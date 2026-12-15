@@ -14,6 +14,10 @@ jobs:
   publish-npm:
     if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
     runs-on: ubuntu-latest
+    # Each publish shows as a deployment to the `npm` environment on GitHub.
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/${{ steps.version.outputs.version }}
     permissions:
       contents: read
       id-token: write
@@ -30,6 +34,7 @@ jobs:
           bun-version: '1.4.4'
       - run: bun ci
       - name: Check the tag matches every grammar version
+        id: version
         working-directory: grammar
         shell: bash
         run: |
@@ -40,6 +45,7 @@ jobs:
           for v in "$npm_version" "$json_version" "$cargo_version"; do
             test "$v" = "$tag" || { echo "tag $tag does not match versions $npm_version, $json_version, $cargo_version"; exit 1; }
           done
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
       - run: bun run check:generated
         working-directory: grammar
       - run: bun run test
@@ -51,3 +57,24 @@ jobs:
           # A version with a suffix, such as 0.0.2-alpha.0, must not become `latest`.
           if [[ "${GITHUB_REF_NAME#grammar-v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
           npm publish --access public --provenance --tag "$dist_tag"
+
+  github-release:
+    needs: publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#grammar-v}"
+          flags=(--verify-tag --title "Tree-sitter Blood $version"
+            --notes "Published to npm as [@legacycodehq/tree-sitter-blood@$version](https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/$version).")
+          # Like the npm tag, a version with a suffix is a prerelease.
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}"
