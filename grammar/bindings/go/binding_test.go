@@ -3,7 +3,7 @@ package tree_sitter_blood_test
 import (
 	"testing"
 
-	tree_sitter_blood "github.com/LegacyCodeHQ/tree-sitter-blood/bindings/go"
+	tree_sitter_blood "github.com/LegacyCodeHQ/tree-sitter-blood/grammar/bindings/go"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 

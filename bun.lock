@@ -3,7 +3,11 @@
   "configVersion": 1,
   "workspaces": {
     "": {
+      "name": "blood-tooling",
+    },
+    "grammar": {
       "name": "@legacycodehq/tree-sitter-blood",
+      "version": "0.0.0",
       "dependencies": {
         "node-addon-api": "^8.5.0",
         "node-gyp-build": "^4.8.4",
@@ -21,6 +25,8 @@
     },
   },
   "packages": {
+    "@legacycodehq/tree-sitter-blood": ["@legacycodehq/tree-sitter-blood@workspace:grammar"],
+
     "node-addon-api": ["node-addon-api@8.9.2", "", {}, "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg=="],
 
     "node-gyp-build": ["node-gyp-build@4.8.4", "", { "bin": { "node-gyp-build": "bin.js", "node-gyp-build-optional": "optional.js", "node-gyp-build-test": "build-test.js" } }, "sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ=="],

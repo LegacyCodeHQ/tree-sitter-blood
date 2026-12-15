@@ -1,38 +1,12 @@
-# Tree-sitter Blood
+# Blood Language Tooling
 
-A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for the
-[Blood programming language](https://github.com/anomalyco/blood).
+Editor tooling for the [Blood programming language](https://github.com/anomalyco/blood).
 
 > **Work in progress.** Blood's compiler and language docs are not public yet.
-> The grammar recognizes only part of Blood's syntax. It is not published.
 
-## Target
+## Projects
 
-Blood 0.0.2, as written in code built with that compiler:
-
-- [anomalyco/thorn](https://github.com/anomalyco/thorn) at `e651075`
-- [anomalyco/psychoscript](https://github.com/anomalyco/psychoscript) at
-  `b0457eb`, the commit thorn pins, including `blood/ARCHITECTURE.md`
-
-Syntax is added only when these sources use it. Results will be checked against
-Blood's own parser once the compiler is released.
-
-## To revisit when the compiler ships
-
-These choices are not settled by the sources:
-
-- Node names for `assert` and `fail`. `assert` needs the `std.test.Asserts`
-  service, so it may be a library operation rather than built-in syntax.
-  `assert_expression` and `fail_expression` are placeholders.
-- Precedence of `&`, `^` and `|` against comparisons, and of `??`. The sources
-  always parenthesize these mixes; the grammar follows Rust, with `??` loosest
-  and right-associative.
-- Where `requires` goes relative to `needs` and `fails`. The sources never
-  combine them.
-- Newlines. A `(`, `[`, `<` or `.` that touches the previous token continues an
-  expression; one after whitespace starts something new. Every case in the
-  sources follows this, but the real rule may differ.
-- `recur(…)` inside `loop (…)` parses as an ordinary call.
+- [`grammar/`](grammar): the Tree-sitter grammar and its queries.
 
 ## Development
 
@@ -40,27 +14,10 @@ Requires [Bun](https://bun.sh/), Node.js, and a C compiler.
 
 ```sh
 bun install
-bun run generate
-bun run test
 ```
 
-`bun run coverage` parses every `.blood` file in the target sources. It reports
-how many parse without errors and what share of their code the grammar
-recognizes. Add `--files` to list each file. The sources are cloned into
-`.sources/`.
-
-`bun run roundtrip` rebuilds every file from the leaves of its parse tree and
-fails if any text falls outside a token or the tree has ERROR or MISSING nodes.
-Rebuild the Node binding first with `npx node-gyp rebuild`.
-
-`bun run highlight-coverage` runs `queries/highlights.scm` over the same files
-and lists any tokens left without a highlight.
-
-`bun run tree-checks` searches the same parse trees for shapes that only a wrong
-reading produces, such as a call on the result of `is`.
-
-The Rust and Go bindings are tested with `cargo test` and `go test ./...`.
-See [AGENTS.md](AGENTS.md) before changing the grammar.
+Each project's README describes its own commands. See [AGENTS.md](AGENTS.md)
+before changing the grammar.
 
 ## License
 
