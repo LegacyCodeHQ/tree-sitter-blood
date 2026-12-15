@@ -1225,23 +1225,6 @@
           "value": "in"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "ALIAS",
-              "content": {
-                "type": "STRING",
-                "value": "move"
-              },
-              "named": true,
-              "value": "parameter_mode"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
-        },
-        {
           "type": "FIELD",
           "name": "value",
           "content": {
@@ -2516,6 +2499,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "move_expression"
+        },
+        {
+          "type": "SYMBOL",
           "name": "binary_expression"
         },
         {
@@ -2932,8 +2919,13 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "parameter_mode"
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "mut"
+          },
+          "named": true,
+          "value": "parameter_mode"
         },
         {
           "type": "FIELD",
@@ -2944,6 +2936,23 @@
           }
         }
       ]
+    },
+    "move_expression": {
+      "type": "PREC",
+      "value": 12,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "move"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_expression"
+          }
+        ]
+      }
     },
     "assert_expression": {
       "type": "PREC_RIGHT",

@@ -251,7 +251,6 @@ export default grammar({
       field("pattern", $.identifier),
       optional(seq(":", field("type", $._type))),
       "in",
-      optional(alias("move", $.parameter_mode)),
       field("value", $._expression),
       field("body", $.block),
     ),
@@ -482,6 +481,7 @@ export default grammar({
       $.char_literal,
       $.list_expression,
       $.unary_expression,
+      $.move_expression,
       $.binary_expression,
       $.parenthesized_expression,
       $.tuple_expression,
@@ -553,8 +553,13 @@ export default grammar({
 
     closure_parameters: $ => seq("|", sep1($.parameter, ","), "|"),
 
-    // `mut vm` or `move spec`: the call site repeats the parameter's mode.
-    mode_argument: $ => seq($.parameter_mode, field("value", $._expression)),
+    // `mut vm` lends a variable to be changed in place. `mut` appears only in
+    // calls and parameters.
+    mode_argument: $ => seq(alias("mut", $.parameter_mode), field("value", $._expression)),
+
+    // `move x` hands over ownership of a value: in an argument, a field, after
+    // `=`, in a tuple or list, or as a match or loop subject.
+    move_expression: $ => prec(PREC.unary, seq("move", $._expression)),
 
     // `assert buf.items.len() == total`. An expression, as in a match arm:
     // `ps.Value.Bool { value: b } => assert b`. It takes no message.

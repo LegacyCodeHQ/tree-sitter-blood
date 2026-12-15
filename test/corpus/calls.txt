@@ -49,9 +49,8 @@ fn f() {
             value: (identifier)
             member: (identifier))
           arguments: (arguments
-            (mode_argument
-              (parameter_mode)
-              value: (identifier))))))))
+            (move_expression
+              (identifier))))))))
 
 ================================================================================
 Chained method calls
@@ -264,3 +263,24 @@ fn f() {
                   (identifier))))
             member: (identifier))
           arguments: (arguments))))))
+
+================================================================================
+Move
+================================================================================
+
+fn f() {
+    PikeProg {
+        ops: move b.ops,
+        byte_sets: move b.byte_sets,
+        raw_bytes: true,
+    }
+    vm.heap.errors[ep].suggestions = move sugs
+    return (LBL_CLASS_PURE, move display)
+    match move o {
+        Option.Some { value: t } => t,
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (struct_expression name: (type_identifier) body: (field_initializer_list (field_initializer name: (identifier) value: (move_expression (member_expression value: (identifier) member: (identifier)))) (field_initializer name: (identifier) value: (move_expression (member_expression value: (identifier) member: (identifier)))) (field_initializer name: (identifier) value: (boolean_literal))))) (expression_statement (assignment_expression left: (member_expression value: (index_expression value: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) index: (identifier)) member: (identifier)) right: (move_expression (identifier)))) (expression_statement (return_expression (tuple_expression (identifier) (move_expression (identifier))))) (expression_statement (match_expression value: (move_expression (identifier)) body: (match_block (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (identifier))) value: (identifier))))))))

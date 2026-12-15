@@ -356,8 +356,8 @@ fn f() {
       (expression_statement
         (for_expression
           pattern: (identifier)
-          (parameter_mode)
-          value: (identifier)
+          value: (move_expression
+            (identifier))
           body: (block
             (expression_statement
               (call_expression
