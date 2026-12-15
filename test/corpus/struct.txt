@@ -599,3 +599,19 @@ struct Defaults {
             (field_initializer
               name: (identifier)
               value: (boolean_literal))))))))
+
+================================================================================
+Shorthand fields in struct literals
+================================================================================
+
+fn f() {
+    Built { dest: "$dest/files", outputs: a.outputs.clone(), digest: sum, reused }
+    match found {
+        Option.Some { value } => Option.Some { value },
+    }
+    let cap: u64 = if wrote > total { total } else { wrote }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (struct_expression name: (type_identifier) body: (field_initializer_list (field_initializer name: (identifier) value: (string_literal (interpolation (identifier)) (string_content))) (field_initializer name: (identifier) value: (call_expression function: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) arguments: (arguments))) (field_initializer name: (identifier) value: (identifier)) (field_initializer name: (identifier))))) (expression_statement (match_expression value: (identifier) body: (match_block (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier))) value: (struct_expression name: (scoped_type_identifier scope: (identifier) name: (type_identifier)) body: (field_initializer_list (field_initializer name: (identifier)))))))) (let_declaration pattern: (identifier) type: (type_identifier) value: (if_expression condition: (binary_expression left: (identifier) right: (identifier)) consequence: (block (expression_statement (identifier))) alternative: (else_clause (block (expression_statement (identifier)))))))))

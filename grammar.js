@@ -575,10 +575,10 @@ export default grammar({
       "}",
     ),
 
+    // `name: value`, or the shorthand `reused` for `reused: reused`.
     field_initializer: $ => seq(
       field("name", $.identifier),
-      ":",
-      field("value", $._expression),
+      optional(seq(":", field("value", $._expression))),
     ),
 
     // Every `a.b`: a field, a namespace member or an enum variant. The parser
