@@ -49,6 +49,10 @@ how many parse without errors and what share of their code the grammar
 recognizes. Add `--files` to list each file. The sources are cloned into
 `.sources/`.
 
+`bun run roundtrip` rebuilds every file from the leaves of its parse tree and
+fails if any text falls outside a token or the tree has ERROR or MISSING nodes.
+Rebuild the Node binding first with `npx node-gyp rebuild`.
+
 The Rust and Go bindings are tested with `cargo test` and `go test ./...`.
 See [AGENTS.md](AGENTS.md) before changing the grammar.
 
