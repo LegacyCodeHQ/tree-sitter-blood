@@ -351,6 +351,7 @@ export default grammar({
       $.implicit_variant,
       $.struct_expression,
       $.return_expression,
+      $.assert_expression,
       $.call_expression,
       $.propagate_expression,
       $.if_expression,
@@ -397,6 +398,10 @@ export default grammar({
 
     // `mut vm` or `move spec`: the call site repeats the parameter's mode.
     mode_argument: $ => seq($.parameter_mode, field("value", $._expression)),
+
+    // `assert buf.items.len() == total`. An expression, as in a match arm:
+    // `ps.Value.Bool { value: b } => assert b`. It takes no message.
+    assert_expression: $ => prec.right(seq("assert", $._expression)),
 
     // An expression, as in a match arm: `.None => return .None`. A bare
     // `return` is always followed by `}` in the sources.
