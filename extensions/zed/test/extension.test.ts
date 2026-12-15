@@ -28,7 +28,7 @@ test("the manifest pins the grammar", () => {
   expect(manifest).toMatch(/^id = "blood"$/m);
   expect(manifest).toMatch(/^name = "Blood"$/m);
   expect(manifest).toMatch(/^\[grammars\.blood\]$/m);
-  expect(manifest).toMatch(/^path = "(grammar|tree-sitter-blood)"$/m);
+  expect(manifest).toMatch(/^path = "tree-sitter-blood"$/m);
   pinnedCommit();
   const config = read("languages/blood/config.toml");
   expect(config).toMatch(/^grammar = "blood"$/m);

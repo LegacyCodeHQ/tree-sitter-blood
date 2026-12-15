@@ -8,8 +8,8 @@ repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
 
 [grammars.blood]
 repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
-commit = "39ed8252e8e7be828f0ca8027a52d46e9b1f0c96"
-path = "grammar"
+commit = "c0fa6aabb2530a180d5a3ba4548c9161a148b049"
+path = "tree-sitter-blood"
 
 [language_servers.blood-language-server]
 name = "Blood Language Server"
