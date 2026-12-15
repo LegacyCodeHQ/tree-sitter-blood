@@ -25,6 +25,12 @@ export default grammar({
 
   extras: $ => [/\s/, $.comment, $.doc_comment],
 
+  conflicts: $ => [
+    // `std.Option.None` is a member_expression until a `{` makes it the name
+    // of a struct_expression, which may be any number of names later.
+    [$._expression, $.scoped_identifier, $.scoped_type_identifier],
+  ],
+
   rules: {
     source_file: $ => seq(
       optional($.namespace_declaration),
@@ -85,6 +91,27 @@ export default grammar({
       $.list_expression,
       $.unary_expression,
       $.member_expression,
+      $.struct_expression,
+    ),
+
+    // `Arg { input: 0, text: "" }`, and enum variants built the same way:
+    // `Option.Some { value: x }`, `std.Option.None {}`.
+    struct_expression: $ => seq(
+      field("name", $._type_name),
+      field("body", $.field_initializer_list),
+    ),
+
+    // Commas or newlines between fields, as in struct declarations.
+    field_initializer_list: $ => seq(
+      "{",
+      repeat(seq($.field_initializer, optional(","))),
+      "}",
+    ),
+
+    field_initializer: $ => seq(
+      field("name", $.identifier),
+      ":",
+      field("value", $._expression),
     ),
 
     // Every `a.b`: a field, a namespace member or an enum variant. The parser

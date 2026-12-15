@@ -505,3 +505,97 @@ priv struct Parser {
             value: (identifier)
             member: (identifier))
           member: (identifier))))))
+
+================================================================================
+Struct literal default
+================================================================================
+
+priv struct Parser {
+    pcre_word: std.Option<Set> = std.Option.None {},
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    (visibility_modifier)
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (scoped_type_identifier
+            scope: (identifier)
+            name: (type_identifier))
+          type_arguments: (type_arguments
+            (type_identifier)))
+        default: (struct_expression
+          name: (scoped_type_identifier
+            scope: (scoped_identifier
+              scope: (identifier)
+              name: (identifier))
+            name: (type_identifier))
+          body: (field_initializer_list))))))
+
+================================================================================
+Struct literals with fields
+================================================================================
+
+struct Defaults {
+    atom: ExactAtom = ExactAtom { kind: 0u8, scalar: 0 }
+    found: Option<Teddy> = Option.Some { value: mm }
+    store: SecretStore = SecretStore {
+        open: "__secret_0000000000000000_"
+        values: []
+        use_host_secrets: false
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (struct_expression
+          name: (type_identifier)
+          body: (field_initializer_list
+            (field_initializer
+              name: (identifier)
+              value: (integer_literal))
+            (field_initializer
+              name: (identifier)
+              value: (integer_literal)))))
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)))
+        default: (struct_expression
+          name: (scoped_type_identifier
+            scope: (identifier)
+            name: (type_identifier))
+          body: (field_initializer_list
+            (field_initializer
+              name: (identifier)
+              value: (identifier)))))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (struct_expression
+          name: (type_identifier)
+          body: (field_initializer_list
+            (field_initializer
+              name: (identifier)
+              value: (string_literal
+                (string_content)))
+            (field_initializer
+              name: (identifier)
+              value: (list_expression))
+            (field_initializer
+              name: (identifier)
+              value: (boolean_literal))))))))
