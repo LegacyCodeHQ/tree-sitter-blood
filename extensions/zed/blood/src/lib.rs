@@ -16,7 +16,7 @@ use zed_extension_api::{
 const SERVER: &str = "blood-language-server";
 const REPOSITORY: &str = "LegacyCodeHQ/tree-sitter-blood";
 /// The server release to download. Set by `bun run sync-server-version`.
-const SERVER_VERSION: &str = "0.0.1";
+const SERVER_VERSION: &str = "0.0.2";
 
 #[derive(Default)]
 struct BloodExtension {
