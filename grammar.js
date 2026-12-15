@@ -441,6 +441,7 @@ export default grammar({
       $.identifier,
       $.boolean_literal,
       $.integer_literal,
+      $.float_literal,
       $.string_literal,
       $.c_string_literal,
       $.char_literal,
@@ -721,6 +722,13 @@ export default grammar({
       $._dot,
       field("name", typeIdentifier($)),
     ),
+
+    // `86400000.0`, `0.0f64`, `1.0e18f64`, `1e-7`. `f64` is the only suffix
+    // in the sources.
+    float_literal: _ => token(choice(
+      /[0-9][0-9_]*\.[0-9][0-9_]*([eE][+-]?[0-9]+)?(f64)?/,
+      /[0-9][0-9_]*[eE][+-]?[0-9]+(f64)?/,
+    )),
 
     // `0`, `0u32`, `0xEFCDAB89u32`, `2_097_152u64`.
     integer_literal: _ => /(0x[0-9A-Fa-f_]+|[0-9][0-9_]*)(u8|u16|u32|u64|i16|i32|i64)?/,
