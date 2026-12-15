@@ -67,7 +67,31 @@ export default grammar({
       field("name", $.identifier),
       ":",
       field("type", $._type),
+      optional(seq("=", field("default", $._expression))),
     ),
+
+    // Only the expressions that field defaults use so far.
+    _expression: $ => choice(
+      $.identifier,
+      $.boolean_literal,
+      $.integer_literal,
+      $.string_literal,
+      $.list_expression,
+      $.unary_expression,
+    ),
+
+    unary_expression: $ => seq("-", field("operand", $._expression)),
+
+    // `[]` initializes a `Vec` or a slice. Elements come with more
+    // expressions.
+    list_expression: _ => seq("[", "]"),
+
+    boolean_literal: _ => choice("true", "false"),
+
+    // No escapes or `$` interpolation yet.
+    string_literal: $ => seq('"', optional($.string_content), '"'),
+
+    string_content: _ => token.immediate(/[^"\\$]+/),
 
     _type: $ => choice(
       $._type_name,
@@ -114,8 +138,9 @@ export default grammar({
       field("name", typeIdentifier($)),
     ),
 
-    // Decimal only for now; expressions also use suffixes such as `0u64`.
-    integer_literal: _ => /[0-9]+/,
+    // `0`, `0u32`, `1i32`. Hex and `_` separators come with the expressions
+    // that use them.
+    integer_literal: _ => /[0-9]+(u8|u16|u32|u64|i16|i32|i64)?/,
 
     identifier: _ => /[A-Za-z_][A-Za-z0-9_]*/,
 

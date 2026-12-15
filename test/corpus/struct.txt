@@ -375,3 +375,102 @@ struct Outcome {
           type_arguments: (type_arguments
             (unit_type)
             (type_identifier)))))))
+
+================================================================================
+Field defaults
+================================================================================
+
+struct FuncProto {
+    nparams: u32 = 0u32
+    rest_slot: i32 = BC_NO_REST
+    is_async: bool = false
+    callees: Vec<(u32, u32)> = []
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (integer_literal))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (identifier))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (boolean_literal))
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (tuple_type
+              (type_identifier)
+              (type_identifier))))
+        default: (list_expression)))))
+
+================================================================================
+Field defaults on one line
+================================================================================
+
+struct Arg { input: u64 = 0, text: str }
+struct Archive { url: str, sha256: str, prefix: str = "*" }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (integer_literal))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier))))
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (string_literal
+          (string_content))))))
+
+================================================================================
+Negative and empty string defaults
+================================================================================
+
+struct ClosureObj {
+    bound_this_cell: i32 = -1i32,
+    name: str = "",
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (unary_expression
+          operand: (integer_literal)))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (string_literal)))))
