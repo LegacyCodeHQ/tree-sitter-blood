@@ -21,6 +21,12 @@ For Rust:
 cargo add tree-sitter tree-sitter-blood
 ```
 
+For Go:
+
+```sh
+go get github.com/LegacyCodeHQ/tree-sitter-blood/tree-sitter-blood
+```
+
 ## Target
 
 Blood 0.0.2, as written in code built with that compiler:
