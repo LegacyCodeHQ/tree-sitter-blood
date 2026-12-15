@@ -11,3 +11,15 @@ priv const PIKE_MAX_OPS: u64 = MAX_NODES + 8;
 --------------------------------------------------------------------------------
 
 (source_file (const_declaration name: (identifier) type: (type_identifier) value: (integer_literal)) (const_declaration name: (identifier) type: (type_identifier) value: (integer_literal)) (const_declaration (visibility_modifier) name: (identifier) type: (type_identifier) value: (integer_literal)) (const_declaration (visibility_modifier) name: (identifier) type: (type_identifier) value: (call_expression function: (identifier) arguments: (arguments))) (const_declaration (visibility_modifier) name: (identifier) type: (type_identifier) value: (binary_expression left: (identifier) right: (integer_literal))))
+
+================================================================================
+Constant with a qualified name
+================================================================================
+
+const regex.ucd.SCRIPT_NAMES: [str; 32] = [
+    "Latin", "Greek",
+]
+
+--------------------------------------------------------------------------------
+
+(source_file (const_declaration name: (scoped_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (identifier)) type: (array_type element: (type_identifier) length: (integer_literal)) value: (list_expression (string_literal (string_content)) (string_literal (string_content)))))

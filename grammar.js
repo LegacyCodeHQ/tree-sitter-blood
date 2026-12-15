@@ -134,7 +134,8 @@ export default grammar({
     const_declaration: $ => seq(
       optional($.visibility_modifier),
       "const",
-      field("name", $.identifier),
+      // `regex.ucd.SCRIPT_NAMES` repeats the namespace, as struct names can.
+      field("name", choice($.identifier, $.scoped_identifier)),
       ":",
       field("type", $._type),
       "=",
