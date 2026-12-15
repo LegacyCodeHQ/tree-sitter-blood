@@ -3,8 +3,12 @@
 Language support for [Blood](https://github.com/anomalyco/blood) powered by the
 Tree-sitter grammar in [`tree-sitter-blood/`](../../tree-sitter-blood).
 
-The extension provides file detection, syntax highlighting, bracket matching,
-automatic indentation, and a symbol outline for `.blood` files.
+For `.blood` files, the extension provides:
+
+- syntax highlighting, bracket matching, indentation and a symbol outline
+- go-to-definition, find references, highlighting a symbol's uses, hover and
+  completion, through `blood-language-server`
+- a file icon, through two icon themes
 
 ## Language server
 

@@ -3,7 +3,7 @@ name = "Blood"
 version = "0.0.1"
 schema_version = 1
 authors = ["Legacy Code Headquarters (OPC) Private Limited"]
-description = "Language support for Blood, including syntax highlighting, bracket matching, indentation, and symbol outlines."
+description = "Blood language support: syntax highlighting, outlines, go-to-definition, references, hover, completion, and a file icon."
 repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
 
 [grammars.blood]
