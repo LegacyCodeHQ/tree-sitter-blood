@@ -49,6 +49,7 @@ export default grammar({
     // In `if x {`, `x {` could begin a struct literal. Only the block reading
     // leaves a block for the `if`, so the other one fails.
     [$._expression, $._type_name],
+    [$._expression, $.struct_expression],
   ],
 
   rules: {
@@ -181,10 +182,14 @@ export default grammar({
       ";",
     ),
 
+    // A dot in `a.b` touches both sides: in the sources no member dot follows
+    // whitespace. A dot after whitespace starts a variant such as `.None`.
+    _dot: _ => alias(token.immediate(prec(1, ".")), "."),
+
     // `regex.ucd`: the left side holds the outer names.
     scoped_identifier: $ => seq(
       field("scope", choice($.identifier, $.scoped_identifier)),
-      ".",
+      $._dot,
       field("name", $.identifier),
     ),
 
@@ -255,6 +260,7 @@ export default grammar({
       $.assignment_expression,
       $.compound_assignment_expression,
       $.member_expression,
+      $.implicit_variant,
       $.struct_expression,
       $.return_expression,
       $.call_expression,
@@ -305,10 +311,14 @@ export default grammar({
     // `return` is always followed by `}` in the sources.
     return_expression: $ => prec.right(seq("return", optional($._expression))),
 
+    // `.None`, `.Some(x)`, `.Look { kind: .PosAhead }`: a variant whose enum
+    // comes from the context.
+    implicit_variant: $ => seq(".", field("name", $.identifier)),
+
     // `Arg { input: 0, text: "" }`, and enum variants built the same way:
     // `Option.Some { value: x }`, `std.Option.None {}`.
     struct_expression: $ => seq(
-      field("name", $._type_name),
+      field("name", choice($._type_name, $.implicit_variant)),
       field("body", $.field_initializer_list),
     ),
 
@@ -329,7 +339,7 @@ export default grammar({
     // cannot tell them apart, so the node does not say which.
     member_expression: $ => prec(PREC.member, seq(
       field("value", $._expression),
-      ".",
+      $._dot,
       field("member", $.identifier),
     )),
 
@@ -373,7 +383,8 @@ export default grammar({
     // `a..b`, end excluded. The sources have no open ranges such as `a..`.
     range_expression: $ => prec.left(PREC.range, seq(
       field("start", $._expression),
-      "..",
+      // Above the member dot's lexical precedence, so `0..n` is not `0.` `.n`.
+      alias(token(prec(2, "..")), ".."),
       field("end", $._expression),
     )),
 
@@ -473,7 +484,7 @@ export default grammar({
 
     scoped_type_identifier: $ => seq(
       field("scope", choice($.identifier, $.scoped_identifier)),
-      ".",
+      $._dot,
       field("name", typeIdentifier($)),
     ),
 
