@@ -144,10 +144,11 @@ export default grammar({
     attribute: $ => seq(
       "@",
       field("name", choice($.identifier, $.scoped_identifier)),
-      optional(field("arguments", $.arguments)),
+      optional(field("arguments", $.attribute_arguments)),
     ),
 
-    arguments: $ => seq(
+    // Attributes take named arguments; calls never do.
+    attribute_arguments: $ => seq(
       "(",
       optional(sep1(choice($._expression, $.named_argument), ",")),
       ")",

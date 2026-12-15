@@ -11,7 +11,7 @@ struct Source { @std.Json(omit_empty: true) git: str = "", url: str = "", sha256
   (struct_declaration
     (attribute
       name: (identifier)
-      arguments: (arguments
+      arguments: (attribute_arguments
         (member_expression
           value: (identifier)
           member: (identifier))))
@@ -22,7 +22,7 @@ struct Source { @std.Json(omit_empty: true) git: str = "", url: str = "", sha256
           name: (scoped_identifier
             scope: (identifier)
             name: (identifier))
-          arguments: (arguments
+          arguments: (attribute_arguments
             (named_argument
               name: (identifier)
               value: (boolean_literal))))
@@ -55,7 +55,7 @@ priv struct Arg { input: u64 = 0, text: str }
   (struct_declaration
     (attribute
       name: (identifier)
-      arguments: (arguments
+      arguments: (attribute_arguments
         (member_expression
           value: (identifier)
           member: (identifier))))

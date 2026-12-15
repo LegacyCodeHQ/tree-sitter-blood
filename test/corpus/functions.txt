@@ -146,7 +146,7 @@ fn ps_runtime_register_namespace(rt: u64, name: [u8], keys_cb: u64) -> i32 {}
   (function_declaration
     (attribute
       name: (identifier)
-      arguments: (arguments
+      arguments: (attribute_arguments
         (string_literal
           (string_content))))
     name: (identifier)

@@ -724,7 +724,7 @@
               "name": "arguments",
               "content": {
                 "type": "SYMBOL",
-                "name": "arguments"
+                "name": "attribute_arguments"
               }
             },
             {
@@ -734,7 +734,7 @@
         }
       ]
     },
-    "arguments": {
+    "attribute_arguments": {
       "type": "SEQ",
       "members": [
         {
