@@ -14,6 +14,10 @@ It indexes every `.blood` file in the workspace and supports:
   file, with its declaration marked as a write.
 - Completion of names: locals in scope, then every top-level function, type,
   constant, service and layer in the workspace, with signatures and types.
+- Completion after a `.`: the fields and methods of a local's declared type,
+  following fields through chains such as `vm.heap.`; an enum's variants; a
+  service's operations; and a namespace's declarations. Library types such as
+  `Vec` are not in the workspace, so they get no suggestions.
 
 Blood has no imports, so names resolve across all files in the workspace.
 Members of a local value, such as `lines.len()`, need type information and are

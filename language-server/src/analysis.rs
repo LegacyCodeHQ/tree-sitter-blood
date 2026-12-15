@@ -77,6 +77,7 @@ pub enum Kind {
     Constant,
     Service,
     Layer,
+    Field,
 }
 
 /// A suggestion for the text at the cursor.
@@ -96,6 +97,11 @@ struct Declaration {
     name: String,
     kind: Kind,
     detail: Option<String>,
+    /// The namespace it is declared in: the file's `namespace`, or the prefix of a dotted name
+    /// such as `regex.ucd` in `fn regex.ucd.gc_mask`.
+    namespace: Option<String>,
+    /// A field's or constant's type, or a function's return type.
+    value_type: Option<String>,
     target: Target,
 }
 
@@ -210,7 +216,7 @@ impl Workspace {
         let text = &document.text;
         let start = text[..offset].trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_').len();
         if text[..start].ends_with('.') {
-            return vec![];
+            return self.member_completions(document, start - 1);
         }
         let mut seen = std::collections::HashSet::new();
         let mut out = Vec::new();
@@ -230,6 +236,73 @@ impl Workspace {
             }
         }
         out
+    }
+
+    /// Suggestions after the `.` at `dot`, from what the path before it names: a local's type, a
+    /// type's members, or a namespace's declarations.
+    fn member_completions(&self, document: &Document, dot: usize) -> Vec<Completion> {
+        let before = &document.text[..dot];
+        let path_start = before
+            .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+            .len();
+        let path = before[path_start..].trim_start_matches('.');
+        let segments: Vec<&str> = path.split('.').filter(|s| !s.is_empty()).collect();
+        let Some((first, rest)) = segments.split_first() else { return vec![] };
+        let declarations = self.declarations();
+        let as_completion = |d: &Declaration| Completion { label: d.name.clone(), kind: d.kind, detail: d.detail.clone() };
+
+        let root = document.tree.root_node();
+        let first_start = path_start + (before[path_start..].len() - path.len());
+        let local = root
+            .descendant_for_byte_range(first_start, first_start + first.len())
+            .and_then(|node| {
+                visible_locals(document, node, first_start)
+                    .into_iter()
+                    .find(|b| strip_raw(document.text_of(*b)) == *first)
+            });
+
+        if let Some(binding) = local {
+            // A value: follow its declared type through each field in the chain.
+            let Some(mut type_name) = binding_type(document, binding)
+                .or_else(|| value_type(document, binding, &declarations))
+                .and_then(|t| base_type_name(&t))
+            else {
+                return vec![];
+            };
+            for field in rest {
+                let next = declarations
+                    .iter()
+                    .find(|d| d.kind == Kind::Field && d.owner.as_deref() == Some(type_name.as_str()) && d.name == *field)
+                    .and_then(|d| d.value_type.as_deref())
+                    .and_then(base_type_name);
+                match next {
+                    Some(t) => type_name = t,
+                    None => return vec![],
+                }
+            }
+            return declarations
+                .iter()
+                .filter(|d| d.owner.as_deref() == Some(type_name.as_str()) && matches!(d.kind, Kind::Field | Kind::Method))
+                .map(as_completion)
+                .collect();
+        }
+
+        let last = segments.last().expect("a path has a segment");
+        if last.starts_with(|c: char| c.is_ascii_uppercase()) {
+            // A type, enum or service: its methods, variants or operations.
+            return declarations
+                .iter()
+                .filter(|d| d.owner.as_deref() == Some(*last) && d.kind != Kind::Field)
+                .map(as_completion)
+                .collect();
+        }
+        // A namespace such as `ps` or `regex.ucd`.
+        let namespace = segments.join(".");
+        declarations
+            .iter()
+            .filter(|d| d.owner.is_none() && d.namespace.as_deref() == Some(namespace.as_str()))
+            .map(as_completion)
+            .collect()
     }
 
     fn resolve(&self, declarations: &[Declaration], path: &Path, document: &Document, node: Node) -> Vec<Target> {
@@ -609,6 +682,43 @@ fn binding_type(document: &Document, binding: Node) -> Option<String> {
     typed.child_by_field_name("type").map(|t| document.text_of(t).to_string())
 }
 
+/// The type of an untyped `let` from its value: a struct literal's name, or a function's return
+/// type, as in `let c = Config { … }` or `let c = load(path)`.
+fn value_type(document: &Document, binding: Node, declarations: &[Declaration]) -> Option<String> {
+    let statement = binding.parent().filter(|p| p.kind() == "let_declaration")?;
+    let mut value = statement.child_by_field_name("value")?;
+    while matches!(value.kind(), "propagate_expression" | "try_expression" | "parenthesized_expression") {
+        value = value.named_child(0)?;
+    }
+    match value.kind() {
+        "struct_expression" => value.child_by_field_name("name").map(|n| document.text_of(n).to_string()),
+        "call_expression" => {
+            let function = value.child_by_field_name("function")?;
+            let mut segments = Vec::new();
+            if !dotted_segments(document, function, &mut segments) {
+                return None;
+            }
+            let (name, prefix) = segments.split_last()?;
+            let owner = prefix.last().filter(|o| o.starts_with(|c: char| c.is_ascii_uppercase()));
+            declarations
+                .iter()
+                .find(|d| matches!(d.kind, Kind::Function | Kind::Method) && &d.name == name && d.owner.as_ref() == owner)
+                .and_then(|d| d.value_type.clone())
+        }
+        _ => None,
+    }
+}
+
+/// The name of the type a value has, for looking up its fields: `RunSpec` for `ps.RunSpec`.
+/// Slices, arrays, tuples and generic library types such as `Vec<str>` have no fields here.
+fn base_type_name(text: &str) -> Option<String> {
+    let text = text.trim().trim_start_matches("view ").trim();
+    if text.starts_with(['[', '(']) || text.contains('<') {
+        return None;
+    }
+    text.rsplit('.').next().map(str::to_string)
+}
+
 /// Whether `node` is a name bound by a pattern in a `let`, `for`, match arm or `is`.
 fn is_binding(node: Node) -> bool {
     let mut current = node;
@@ -639,7 +749,13 @@ fn signature(document: &Document, item: Node) -> String {
 fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declaration>) {
     let root = document.tree.root_node();
     let mut cursor = root.walk();
-    for item in root.named_children(&mut cursor) {
+    let items: Vec<Node> = root.named_children(&mut cursor).collect();
+    let file_namespace = items
+        .iter()
+        .find(|i| i.kind() == "namespace_declaration")
+        .and_then(|i| i.child_by_field_name("name"))
+        .map(|n| document.text_of(n).split_whitespace().collect::<String>());
+    for item in items {
         let Some(name) = item.child_by_field_name("name") else { continue };
         let segments = {
             let mut parts = Vec::new();
@@ -647,6 +763,17 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
             parts
         };
         let last = last_segment(name);
+        // `fn regex.ucd.gc_mask` names its namespace; otherwise it is the file's.
+        let lowercase_prefix: Vec<&String> = segments[..segments.len().saturating_sub(1)]
+            .iter()
+            .take_while(|s| s.starts_with(|c: char| c.is_ascii_lowercase()))
+            .collect();
+        let namespace = if lowercase_prefix.is_empty() {
+            file_namespace.clone()
+        } else {
+            Some(lowercase_prefix.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("."))
+        };
+        let type_text = |field: &str| item.child_by_field_name(field).map(|t| document.text_of(t).to_string());
         match item.kind() {
             "function_declaration" => {
                 // `fn Teddy.find` is a method of Teddy; `fn regex.ucd.gc_mask` a namespaced function.
@@ -659,6 +786,8 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                     name: segments.last().cloned().unwrap_or_default(),
                     kind,
                     detail: Some(signature(document, item)),
+                    namespace: namespace.clone(),
+                    value_type: type_text("return_type"),
                     target: target(path, last),
                 });
             }
@@ -668,8 +797,33 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                     "const_declaration" => Kind::Constant,
                     _ => Kind::Layer,
                 };
-                let detail = item.child_by_field_name("type").map(|t| document.text_of(t).to_string());
-                out.push(Declaration { owner: None, name: segments.last().cloned().unwrap_or_default(), kind, detail, target: target(path, last) });
+                let struct_name = segments.last().cloned().unwrap_or_default();
+                out.push(Declaration {
+                    owner: None,
+                    name: struct_name.clone(),
+                    kind,
+                    detail: type_text("type"),
+                    namespace: namespace.clone(),
+                    value_type: type_text("type"),
+                    target: target(path, last),
+                });
+                // A struct's fields are its members.
+                if let Some(body) = item.child_by_field_name("body").filter(|_| kind == Kind::Struct) {
+                    let mut fields = body.walk();
+                    for field in body.named_children(&mut fields).filter(|f| f.kind() == "field_declaration") {
+                        let (Some(field_name), field_type) = (field.child_by_field_name("name"), field.child_by_field_name("type")) else { continue };
+                        let field_type = field_type.map(|t| document.text_of(t).to_string());
+                        out.push(Declaration {
+                            owner: Some(struct_name.clone()),
+                            name: strip_raw(document.text_of(field_name)).to_string(),
+                            kind: Kind::Field,
+                            detail: field_type.clone(),
+                            namespace: namespace.clone(),
+                            value_type: field_type,
+                            target: target(path, field_name),
+                        });
+                    }
+                }
             }
             "enum_declaration" | "service_declaration" => {
                 let type_name = segments.last().cloned().unwrap_or_default();
@@ -678,7 +832,15 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                 } else {
                     (Kind::Service, Kind::Method)
                 };
-                out.push(Declaration { owner: None, name: type_name.clone(), kind, detail: None, target: target(path, last) });
+                out.push(Declaration {
+                    owner: None,
+                    name: type_name.clone(),
+                    kind,
+                    detail: None,
+                    namespace: namespace.clone(),
+                    value_type: None,
+                    target: target(path, last),
+                });
                 let Some(body) = item.child_by_field_name("body") else { continue };
                 let mut members = body.walk();
                 for member in body.named_children(&mut members) {
@@ -688,6 +850,8 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                             name: strip_raw(document.text_of(member_name)).to_string(),
                             kind: member_kind,
                             detail: (member.kind() == "function_signature").then(|| signature(document, member)),
+                            namespace: namespace.clone(),
+                            value_type: member.child_by_field_name("return_type").map(|t| document.text_of(t).to_string()),
                             target: target(path, member_name),
                         });
                     }
@@ -905,10 +1069,45 @@ mod tests {
         assert!(found.contains(&"o:Variable".to_string()), "{found:?}");
     }
 
+    const MODEL: &str = "struct Config { root: str, offline: bool }\nfn Config.load(path: str) -> Config {}\nstruct Vm { heap: Heap }\nstruct Heap { objs: Vec<u64> }\nenum Part { Sym { set: u32 }, Nothing }\nextern service Sys {\n    fn status(row: [u8]) = \"thorn_status\";\n}\n";
+
     #[test]
-    fn no_name_completions_after_a_dot() {
+    fn completes_fields_and_methods_of_a_typed_local() {
+        let main = "fn f(cfg: Config) {\n    cfg.|\n}\n";
+        assert_eq!(completions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood"), ["load:Method", "offline:Field", "root:Field"]);
+    }
+
+    #[test]
+    fn follows_field_types_through_a_chain() {
+        let main = "fn f(mut vm: Vm) {\n    vm.heap.o|\n}\n";
+        assert_eq!(completions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood"), ["objs:Field"]);
+    }
+
+    #[test]
+    fn takes_an_untyped_let_type_from_its_value() {
+        let main = "fn f() {\n    let c = Config { root: \"\", offline: false }\n    c.|\n}\n";
+        assert_eq!(completions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood"), ["load:Method", "offline:Field", "root:Field"]);
+    }
+
+    #[test]
+    fn completes_enum_variants_and_service_operations() {
+        let variants = "fn f() {\n    let p = Part.|\n}\n";
+        assert_eq!(completions(&[("model.blood", MODEL), ("main.blood", variants)], "main.blood"), ["Nothing:EnumMember", "Sym:EnumMember"]);
+        let operations = "fn f() needs { Sys } {\n    Sys.|\n}\n";
+        assert_eq!(completions(&[("model.blood", MODEL), ("main.blood", operations)], "main.blood"), ["status:Method"]);
+    }
+
+    #[test]
+    fn completes_a_namespace() {
+        let api = "namespace ps;\nfn failure(kind: str) -> str {}\nconst KIND_ORDINARY: u8 = 0u8\n";
+        let main = "namespace thorn;\nfn f() {\n    ps.|\n}\n";
+        assert_eq!(completions(&[("api.blood", api), ("main.blood", main)], "main.blood"), ["KIND_ORDINARY:Constant", "failure:Function"]);
+    }
+
+    #[test]
+    fn suggests_nothing_for_a_type_outside_the_workspace() {
         let main = "fn f(lines: Vec<str>) {\n    lines.|\n}\n";
-        assert!(completions(&[("main.blood", main)], "main.blood").is_empty());
+        assert!(completions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood").is_empty());
     }
 
     #[test]

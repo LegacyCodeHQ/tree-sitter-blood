@@ -30,7 +30,7 @@ pub fn capabilities() -> ServerCapabilities {
         definition_provider: Some(OneOf::Left(true)),
         references_provider: Some(OneOf::Left(true)),
         document_highlight_provider: Some(OneOf::Left(true)),
-        completion_provider: Some(CompletionOptions::default()),
+        completion_provider: Some(CompletionOptions { trigger_characters: Some(vec![".".to_string()]), ..CompletionOptions::default() }),
         ..ServerCapabilities::default()
     }
 }
@@ -207,6 +207,7 @@ fn completions(workspace: &Workspace, params: CompletionParams) -> Vec<Completio
                 analysis::Kind::Constant => CompletionItemKind::CONSTANT,
                 analysis::Kind::Service => CompletionItemKind::INTERFACE,
                 analysis::Kind::Layer => CompletionItemKind::CLASS,
+                analysis::Kind::Field => CompletionItemKind::FIELD,
             }),
             detail: c.detail,
             label: c.label,
