@@ -369,7 +369,10 @@ export default grammar({
     wildcard_pattern: _ => "_",
 
     // `Option.Some { value: x }`, `.Sym { set }`, `std.json.Bad { at, .. }`.
-    struct_pattern: $ => seq(
+    // In `if x is Part.Sym { set } { … }`, reading `Part.Sym` as a path with
+    // the block `{ set }` and a second block after it also parses; the struct
+    // pattern wins.
+    struct_pattern: $ => prec.dynamic(10, seq(
       field("type", choice($._type_name, $.implicit_variant)),
       "{",
       optional(seq(
@@ -377,7 +380,7 @@ export default grammar({
         optional(","),
       )),
       "}",
-    ),
+    )),
 
     // `value: x`, or the shorthand `set`, which binds the field to its name.
     field_pattern: $ => seq(
