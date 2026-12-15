@@ -1,0 +1,107 @@
+================================================================================
+Shift binds tighter than equality
+================================================================================
+
+fn f() {
+    let neg: bool = bits >> 63u64 == 1u64
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (integer_literal))))))
+
+================================================================================
+Parentheses
+================================================================================
+
+fn f() {
+    let enumerable: bool = (p.flags & PROP_ENUM) != 0u8
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (parenthesized_expression (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (identifier))) right: (integer_literal))))))
+
+================================================================================
+Logical not
+================================================================================
+
+fn f() {
+    let want_w: bool = !frozen;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (unary_expression operand: (identifier))))))
+
+================================================================================
+Bitwise not
+================================================================================
+
+fn f() {
+    let nmask: u64 = ~mask
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (unary_expression operand: (identifier))))))
+
+================================================================================
+Or binds looser than comparison and addition
+================================================================================
+
+fn f() {
+    let short: bool = a.len < 3 || a.len > b.len + 1 || b.len > a.len + 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (binary_expression left: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (integer_literal)) right: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (integer_literal)))) right: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (integer_literal))))))))
+
+================================================================================
+And binds looser than comparison
+================================================================================
+
+fn f() {
+    let esc: bool = b == 37u8 && i + 2u64 < s.len
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (member_expression value: (identifier) member: (identifier))))))))
+
+================================================================================
+Multiplication binds tighter than addition
+================================================================================
+
+fn f() {
+    let v2: i32 = v * 16i32 + h
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (identifier))))))
+
+================================================================================
+Shift binds tighter than bitwise or
+================================================================================
+
+fn f() {
+    let x: u64 = (b & 15) << 12 | z << 6
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (binary_expression left: (binary_expression left: (parenthesized_expression (binary_expression left: (identifier) right: (integer_literal))) right: (integer_literal)) right: (binary_expression left: (identifier) right: (integer_literal)))))))
+
+================================================================================
+Nil coalescing
+================================================================================
+
+fn f() {
+    let _ = parts.pop() ?? ""
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) value: (binary_expression left: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments)) right: (string_literal))))))

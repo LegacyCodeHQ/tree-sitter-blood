@@ -11,11 +11,24 @@
 // told apart only by where the name appears.
 const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 
-// Higher binds tighter: `-a.b` is `-(a.b)`.
+// Higher binds tighter. The sources confirm `*` over `+`, `+` over
+// comparisons, shifts over `==` and `|`, comparisons over `&&` and `||`. They
+// never mix `&`, `^` or `|` with comparisons, or `??` with other operators,
+// without parentheses; those levels follow Rust, with `??` loosest.
 const PREC = {
-  unary: 1,
-  call: 2,
-  member: 2,
+  coalesce: 1,
+  or: 2,
+  and: 3,
+  compare: 4,
+  bitor: 5,
+  bitxor: 6,
+  bitand: 7,
+  shift: 8,
+  additive: 9,
+  multiplicative: 10,
+  unary: 11,
+  call: 12,
+  member: 12,
 };
 
 // One or more `rule`s separated by `separator`.
@@ -170,6 +183,8 @@ export default grammar({
       $.c_string_literal,
       $.list_expression,
       $.unary_expression,
+      $.binary_expression,
+      $.parenthesized_expression,
       $.member_expression,
       $.struct_expression,
       $.return_expression,
@@ -181,9 +196,18 @@ export default grammar({
     // take them.
     call_expression: $ => prec(PREC.call, seq(
       field("function", $._expression),
-      optional(field("type_arguments", $.type_arguments)),
+      optional(field("type_arguments", alias($._call_type_arguments, $.type_arguments))),
       field("arguments", $.arguments),
     )),
+
+    // In the sources a call's `<` always touches the callee and a comparison's
+    // `<` never does, so the touching `<` tells `Vec.new<Slot>()` from
+    // `a.len < b`.
+    _call_type_arguments: $ => seq(
+      alias(token.immediate(prec(1, "<")), "<"),
+      sep1(choice($._type, $.integer_literal), ","),
+      ">",
+    ),
 
     // A trailing comma is optional when arguments span lines.
     arguments: $ => seq(
@@ -227,7 +251,33 @@ export default grammar({
       field("member", $.identifier),
     )),
 
-    unary_expression: $ => prec(PREC.unary, seq("-", field("operand", $._expression))),
+    unary_expression: $ => prec(PREC.unary, seq(
+      choice("-", "!", "~"),
+      field("operand", $._expression),
+    )),
+
+    binary_expression: $ => {
+      const table = [
+        [prec.left, PREC.multiplicative, choice("*", "/", "%")],
+        [prec.left, PREC.additive, choice("+", "-")],
+        [prec.left, PREC.shift, choice("<<", ">>")],
+        [prec.left, PREC.bitand, "&"],
+        [prec.left, PREC.bitxor, "^"],
+        [prec.left, PREC.bitor, "|"],
+        [prec.left, PREC.compare, choice("==", "!=", "<", ">", "<=", ">=")],
+        [prec.left, PREC.and, "&&"],
+        [prec.left, PREC.or, "||"],
+        // `a ?? b ?? c` is `a ?? (b ?? c)`.
+        [prec.right, PREC.coalesce, "??"],
+      ];
+      return choice(...table.map(([assoc, level, operator]) => assoc(level, seq(
+        field("left", $._expression),
+        field("operator", operator),
+        field("right", $._expression),
+      ))));
+    },
+
+    parenthesized_expression: $ => seq("(", $._expression, ")"),
 
     // `[]` initializes a `Vec` or a slice. Elements come with more
     // expressions.
