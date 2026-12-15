@@ -92,7 +92,7 @@ function parseTree(text: string): Node {
 // counts for nothing, except for comments, which lex the same way anywhere. List nodes are
 // checked member by member instead, so one bad member does not hide the rest.
 const EXTRAS = new Set(["comment", "doc_comment"]);
-const LISTS = new Set(["source_file", "field_declaration_list"]);
+const LISTS = new Set(["source_file", "field_declaration_list", "block"]);
 
 // The CLI caches the compiled parser and can reuse one built from another checkout, so the first
 // parse of each run rebuilds it from src/.
