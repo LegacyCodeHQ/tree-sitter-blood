@@ -14,9 +14,9 @@ jobs:
   publish-npm:
     if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
     runs-on: ubuntu-latest
-    # Each publish shows as a deployment to the `npm` environment on GitHub.
+    # Each publish shows as a deployment to the `tree-sitter-blood-npm` environment on GitHub.
     environment:
-      name: npm
+      name: tree-sitter-blood-npm
       url: https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/${{ steps.version.outputs.version }}
     permissions:
       contents: read

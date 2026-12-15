@@ -48,9 +48,9 @@ Pushing a tag such as `grammar-v0.0.1` runs
 version in `package.json`, `tree-sitter.json` and `Cargo.toml`, tests the
 grammar, and publishes it to npm with provenance. npm trusts that workflow as
 the package's publisher, so no token is stored. Each publish shows as a
-deployment to the `npm` environment on GitHub, and a GitHub release follows it.
-Versions with a suffix, such as `0.0.2-alpha.0`, publish under the `next` tag
-and as a GitHub prerelease.
+deployment to the `tree-sitter-blood-npm` environment on GitHub, and a GitHub
+release follows it. Versions with a suffix, such as `0.0.2-alpha.0`, publish
+under the `next` tag and as a GitHub prerelease.
 
 ## Development
 
