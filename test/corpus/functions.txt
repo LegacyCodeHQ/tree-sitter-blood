@@ -251,3 +251,37 @@ fn host_module_namespace(mut vm: Vm, spec: str) -> Option<Slot> needs { ps.Host,
           name: (identifier))
         name: (type_identifier)))
     body: (block)))
+
+================================================================================
+Numeric type arguments
+================================================================================
+
+priv fn host_sum_words(acc: simd<u16, 16>, w: simd<u16, 16>) -> simd<u16, 16> {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (visibility_modifier)
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)
+            (integer_literal))))
+      (parameter
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)
+            (integer_literal)))))
+    return_type: (generic_type
+      type: (type_identifier)
+      type_arguments: (type_arguments
+        (type_identifier)
+        (integer_literal)))
+    body: (block)))

@@ -940,6 +940,10 @@
           "named": true
         },
         {
+          "type": "integer_literal",
+          "named": true
+        },
+        {
           "type": "scoped_type_identifier",
           "named": true
         },

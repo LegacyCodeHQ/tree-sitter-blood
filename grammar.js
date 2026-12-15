@@ -232,7 +232,8 @@ export default grammar({
       field("type_arguments", $.type_arguments),
     ),
 
-    type_arguments: $ => seq("<", sep1($._type, ","), ">"),
+    // Arguments are types, or numbers as in `simd<u16, 16>`.
+    type_arguments: $ => seq("<", sep1(choice($._type, $.integer_literal), ","), ">"),
 
     // `Problem` or a qualified name such as `std.bytes.Bytes`.
     _type_name: $ => choice(typeIdentifier($), $.scoped_type_identifier),
