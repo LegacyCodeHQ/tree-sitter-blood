@@ -48,41 +48,85 @@ function bloodFiles(dir: string): string[] {
   });
 }
 
-const NODE = /\((ERROR|MISSING|[A-Za-z_][\w]*)[^[(]*\[(\d+), (\d+)\] - \[(\d+), (\d+)\]/g;
+type Node = { type: string; start: [number, number]; end: [number, number]; children: Node[]; hasError: boolean };
 
-// Counts the non-whitespace bytes inside ERROR nodes. Error recovery builds partial nodes there,
-// such as one dotted name spanning a whole file, so only comments inside an ERROR count as
-// recognized: they are lexed the same way wherever they appear.
+// Reads the CLI's tree: `(type [row, column] - [row, column] children...)`, where a child may carry
+// a `field:` prefix and a missing token prints as `(MISSING "}" [..] - [..])`.
+function parseTree(text: string): Node {
+  let i = 0;
+  const skipSpace = () => { while (i < text.length && /\s/.test(text[i])) i++; };
+  const point = (): [number, number] => {
+    const match = /^\[(\d+), (\d+)\]/.exec(text.slice(i, i + 40))!;
+    i += match[0].length;
+    return [Number(match[1]), Number(match[2])];
+  };
+  const node = (): Node => {
+    i++; // (
+    let type = /^[^\s\[()]+/.exec(text.slice(i, i + 200))![0];
+    i += type.length;
+    skipSpace();
+    if (type === "MISSING" && text[i] !== "[") {
+      // The missing token's name, quoted when anonymous.
+      if (text[i] === '"') { i++; while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1; i++; }
+      else while (!/\s/.test(text[i])) i++;
+      skipSpace();
+    }
+    const start = point();
+    skipSpace(); i++; skipSpace(); // -
+    const end = point();
+    const children: Node[] = [];
+    for (skipSpace(); text[i] !== ")"; skipSpace()) {
+      if (text[i] === "(") children.push(node());
+      else while (!/[\s(]/.test(text[i])) i++; // a `field:` label
+    }
+    i++; // )
+    const hasError = type === "ERROR" || type === "MISSING" || children.some(c => c.hasError);
+    return { type, start, end, children, hasError };
+  };
+  skipSpace();
+  return node();
+}
+
+// A node counts as recognized only when nothing inside it failed to parse. Error recovery builds
+// partial nodes, such as one declaration spanning a whole file, so a node with an error inside
+// counts for nothing, except for comments, which lex the same way anywhere. List nodes are
+// checked member by member instead, so one bad member does not hide the rest.
 const EXTRAS = new Set(["comment", "doc_comment"]);
+const LISTS = new Set(["source_file", "field_declaration_list"]);
+
+// The CLI caches the compiled parser and can reuse one built from another checkout, so the first
+// parse of each run rebuilds it from src/.
+let rebuild = true;
 
 function measure(path: string) {
   const bytes = readFileSync(path);
   const lineStarts = [0];
   bytes.forEach((byte, i) => byte === 10 && lineStarts.push(i + 1));
-  const offset = (row: string, column: string) => (lineStarts[Number(row)] ?? bytes.length) + Number(column);
+  const offset = ([row, column]: [number, number]) => (lineStarts[row] ?? bytes.length) + column;
 
   // The tree's lines start with "(" or indentation; a summary line naming the file follows it.
-  const output = run([join(root, "node_modules/.bin/tree-sitter"), "parse", path]).out;
-  const tree = output.split("\n").filter(line => /^[\s(]/.test(line)).join("\n");
-  const inError = new Uint8Array(bytes.length);
-  const nodes = [...tree.matchAll(NODE)];
-  const missing = nodes.filter(([, type]) => type === "MISSING").length;
-  for (const [, type, r1, c1, r2, c2] of nodes) {
-    if (type === "ERROR") inError.fill(1, offset(r1, c1), offset(r2, c2));
-  }
-  for (const [, type, r1, c1, r2, c2] of nodes) {
-    if (EXTRAS.has(type)) inError.fill(0, offset(r1, c1), offset(r2, c2));
-  }
+  const output = run([join(root, "node_modules/.bin/tree-sitter"), "parse", ...(rebuild ? ["--rebuild"] : []), path]).out;
+  rebuild = false;
+  const tree = parseTree(output.split("\n").filter(line => /^[\s(]/.test(line)).join("\n"));
+
+  const recognized = new Uint8Array(bytes.length);
+  const mark = (node: Node) => recognized.fill(1, offset(node.start), offset(node.end));
+  const markComments = (node: Node) => EXTRAS.has(node.type) ? mark(node) : node.children.forEach(markComments);
+  const visit = (node: Node) => {
+    if (!node.hasError || EXTRAS.has(node.type)) mark(node);
+    else if (LISTS.has(node.type)) node.children.forEach(visit);
+    else markComments(node);
+  };
+  visit(tree);
 
   let code = 0;
-  let unrecognized = 0;
+  let count = 0;
   bytes.forEach((byte, i) => {
     if (byte === 32 || (byte >= 9 && byte <= 13)) return;
     code++;
-    unrecognized += inError[i];
+    count += recognized[i];
   });
-  const clean = unrecognized === 0 && missing === 0;
-  return { path, code, recognized: code - unrecognized, clean };
+  return { path, code, recognized: count, clean: !tree.hasError };
 }
 
 const percent = (part: number, whole: number) => `${whole ? ((100 * part) / whole).toFixed(1) : "100.0"}%`;
