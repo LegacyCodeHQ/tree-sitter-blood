@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
-const source = join(root, "../../tree-sitter-blood/queries/highlights.scm");
+const source = join(root, "../../../tree-sitter-blood/queries/highlights.scm");
 const target = join(root, "languages/blood/highlights.scm");
 
 // Zed themes have no styles for these names, so they map to the nearest one Zed has.

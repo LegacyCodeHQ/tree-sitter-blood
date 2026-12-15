@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
-const cargo = readFileSync(join(root, "../../blood-language-server/Cargo.toml"), "utf8");
+const cargo = readFileSync(join(root, "../../../blood-language-server/Cargo.toml"), "utf8");
 const version = /^version = "([^"]+)"$/m.exec(cargo)?.[1];
 if (!version) throw new Error("blood-language-server/Cargo.toml has no version");
 

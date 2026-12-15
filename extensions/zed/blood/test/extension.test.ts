@@ -7,7 +7,7 @@ import Blood from "@legacycodehq/tree-sitter-blood";
 import { zedHighlights } from "../scripts/sync-highlights.ts";
 
 const zed = join(import.meta.dir, "..");
-const repo = join(zed, "../..");
+const repo = join(zed, "../../..");
 const language = join(zed, "languages/blood");
 const read = (path: string) => readFileSync(join(zed, path), "utf8");
 

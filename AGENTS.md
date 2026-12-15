@@ -5,7 +5,8 @@ This repository holds Blood language tooling, one project per folder:
 - `tree-sitter-blood/`: the Tree-sitter grammar, published to npm as
   `@legacycodehq/tree-sitter-blood`. Run its commands from there.
 - `blood-language-server/`: the Rust language server.
-- `extensions/zed/`: the Zed extension, with the Blood file icon.
+- `extensions/zed/blood/` and `extensions/zed/blood-icon-theme/`: the Zed
+  extensions for the language and the file icon.
 
 ## Before adding syntax
 
@@ -31,7 +32,7 @@ This repository holds Blood language tooling, one project per folder:
    - `bun run tree-checks`: no tree has a known wrong shape
 6. Give new nodes highlights in `tree-sitter-blood/queries/highlights.scm`,
    check them with `bun run highlight-coverage`, and regenerate the Zed copy
-   with `bun run sync-highlights` in `extensions/zed`.
+   with `bun run sync-highlights` in `extensions/zed/blood`.
 7. Commit the grammar, tests, and generated files in `tree-sitter-blood/src/`
    together, one syntax feature per commit, using Conventional Commits.
 
