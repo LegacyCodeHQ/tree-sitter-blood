@@ -12,6 +12,8 @@ It indexes every `.blood` file in the workspace and supports:
   across the workspace for top-level names and within scope for locals.
 - Document highlight: the uses of the name under the cursor in the current
   file, with its declaration marked as a write.
+- Completion of names: locals in scope, then every top-level function, type,
+  constant, service and layer in the workspace, with signatures and types.
 
 Blood has no imports, so names resolve across all files in the workspace.
 Members of a local value, such as `lines.len()`, need type information and are

@@ -65,12 +65,37 @@ pub struct Target {
     pub end: usize,
 }
 
+/// What a completion or declaration names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Variable,
+    Function,
+    Method,
+    Struct,
+    Enum,
+    EnumMember,
+    Constant,
+    Service,
+    Layer,
+}
+
+/// A suggestion for the text at the cursor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Completion {
+    pub label: String,
+    pub kind: Kind,
+    /// A short description, such as a function's signature or a local's type.
+    pub detail: Option<String>,
+}
+
 /// A top-level declaration. `owner` is set for members: a method's type in `fn Teddy.find`, an
 /// enum for its variants, a service for its operations.
 #[derive(Debug, Clone)]
 struct Declaration {
     owner: Option<String>,
     name: String,
+    kind: Kind,
+    detail: Option<String>,
     target: Target,
 }
 
@@ -176,6 +201,35 @@ impl Workspace {
             }
         }
         found
+    }
+
+    /// Names to suggest at `offset`: the locals in scope there, then every top-level declaration
+    /// in the workspace. After a `.` it suggests nothing yet.
+    pub fn completions(&self, path: &Path, offset: usize) -> Vec<Completion> {
+        let Some(document) = self.documents.get(path) else { return vec![] };
+        let text = &document.text;
+        let start = text[..offset].trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_').len();
+        if text[..start].ends_with('.') {
+            return vec![];
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        let root = document.tree.root_node();
+        // The word being typed, or the smallest node around the cursor when nothing is typed yet.
+        if let Some(node) = root.descendant_for_byte_range(start, offset) {
+            for binding in visible_locals(document, node, start) {
+                let label = strip_raw(document.text_of(binding)).to_string();
+                if seen.insert(label.clone()) {
+                    out.push(Completion { label, kind: Kind::Variable, detail: binding_type(document, binding) });
+                }
+            }
+        }
+        for declaration in self.declarations() {
+            if declaration.owner.is_none() && seen.insert(declaration.name.clone()) {
+                out.push(Completion { label: declaration.name, kind: declaration.kind, detail: declaration.detail });
+            }
+        }
+        out
     }
 
     fn resolve(&self, declarations: &[Declaration], path: &Path, document: &Document, node: Node) -> Vec<Target> {
@@ -452,6 +506,109 @@ fn pattern_binding<'a>(document: &'a Document, pattern: Node<'a>, name: &str) ->
     }
 }
 
+/// Every identifier a pattern binds, such as `a` and `b` in `(a, .Some(b))`.
+fn all_pattern_bindings<'a>(pattern: Node<'a>, out: &mut Vec<Node<'a>>) {
+    match pattern.kind() {
+        "identifier" => out.push(pattern),
+        "field_pattern" => match pattern.child_by_field_name("pattern") {
+            Some(inner) => all_pattern_bindings(inner, out),
+            None => out.extend(pattern.child_by_field_name("name")),
+        },
+        "struct_pattern" | "tuple_pattern" | "tuple_struct_pattern" | "or_pattern" => {
+            let mut cursor = pattern.walk();
+            let children: Vec<Node> = pattern.named_children(&mut cursor).collect();
+            for child in children {
+                if field_of(child, "type").is_none() {
+                    all_pattern_bindings(child, out);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn all_is_bindings<'a>(condition: Node<'a>, out: &mut Vec<Node<'a>>) {
+    if condition.kind() == "is_expression" {
+        if let Some(pattern) = condition.child_by_field_name("pattern") {
+            all_pattern_bindings(pattern, out);
+        }
+        return;
+    }
+    let mut cursor = condition.walk();
+    let children: Vec<Node> = condition.named_children(&mut cursor).collect();
+    for child in children {
+        all_is_bindings(child, out);
+    }
+}
+
+fn names_in_list<'a>(list: Node<'a>, out: &mut Vec<Node<'a>>) {
+    let mut cursor = list.walk();
+    let children: Vec<Node> = list.named_children(&mut cursor).collect();
+    out.extend(children.into_iter().filter_map(|p| p.child_by_field_name("name")));
+}
+
+/// The local bindings visible at `offset` inside `node`, innermost scope first: `let`s that end
+/// before `offset`, parameters, and loop, arm and `is` bindings around it.
+fn visible_locals<'a>(_document: &'a Document, node: Node<'a>, offset: usize) -> Vec<Node<'a>> {
+    let mut out = Vec::new();
+    let mut child = node;
+    while let Some(scope) = child.parent() {
+        let mut found = Vec::new();
+        match scope.kind() {
+            "block" | "layer_body" => {
+                let mut cursor = scope.walk();
+                let statements: Vec<Node> = scope.named_children(&mut cursor).collect();
+                for statement in statements.iter().rev() {
+                    if statement.kind() == "let_declaration" && statement.end_byte() <= offset {
+                        if let Some(pattern) = statement.child_by_field_name("pattern") {
+                            all_pattern_bindings(pattern, &mut found);
+                        }
+                    }
+                }
+            }
+            "function_declaration" | "test_declaration" | "closure_expression" => {
+                if let Some(parameters) = scope.child_by_field_name("parameters") {
+                    names_in_list(parameters, &mut found);
+                }
+            }
+            "for_expression" if field_of(child, "body").is_some() => {
+                if let Some(pattern) = scope.child_by_field_name("pattern") {
+                    all_pattern_bindings(pattern, &mut found);
+                }
+            }
+            "loop_expression" if field_of(child, "body").is_some() => {
+                if let Some(bindings) = scope.child_by_field_name("bindings") {
+                    names_in_list(bindings, &mut found);
+                }
+            }
+            "match_arm" if field_of(child, "value").is_some() => {
+                if let Some(pattern) = scope.child_by_field_name("pattern") {
+                    all_pattern_bindings(pattern, &mut found);
+                }
+            }
+            "if_expression" | "while_expression" if field_of(child, "consequence").or(field_of(child, "body")).is_some() => {
+                if let Some(condition) = scope.child_by_field_name("condition") {
+                    all_is_bindings(condition, &mut found);
+                }
+            }
+            _ => {}
+        }
+        out.extend(found);
+        child = scope;
+    }
+    out
+}
+
+/// The declared type of a `let` or parameter binding, such as `u64` in `let width: u64 = 4`.
+fn binding_type(document: &Document, binding: Node) -> Option<String> {
+    let owner = binding.parent()?;
+    let typed = match owner.kind() {
+        "let_declaration" | "parameter" | "loop_binding" => owner,
+        _ => return None,
+    };
+    typed.child_by_field_name("type").map(|t| document.text_of(t).to_string())
+}
+
 /// Whether `node` is a name bound by a pattern in a `let`, `for`, match arm or `is`.
 fn is_binding(node: Node) -> bool {
     let mut current = node;
@@ -472,6 +629,13 @@ fn is_binding(node: Node) -> bool {
     false
 }
 
+/// A function's header without its body: `fn ok(rc: i32) needs { Sys } fails { Problem }`.
+fn signature(document: &Document, item: Node) -> String {
+    let end = item.child_by_field_name("body").map_or(item.end_byte(), |b| b.start_byte());
+    let header = &document.text[item.start_byte()..end];
+    header.split_whitespace().collect::<Vec<_>>().join(" ").trim_end_matches(';').to_string()
+}
+
 fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declaration>) {
     let root = document.tree.root_node();
     let mut cursor = root.walk();
@@ -489,14 +653,32 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                 let owner = (segments.len() > 1)
                     .then(|| segments[segments.len() - 2].clone())
                     .filter(|o| o.starts_with(|c: char| c.is_ascii_uppercase()));
-                out.push(Declaration { owner, name: segments.last().cloned().unwrap_or_default(), target: target(path, last) });
+                let kind = if owner.is_some() { Kind::Method } else { Kind::Function };
+                out.push(Declaration {
+                    owner,
+                    name: segments.last().cloned().unwrap_or_default(),
+                    kind,
+                    detail: Some(signature(document, item)),
+                    target: target(path, last),
+                });
             }
             "struct_declaration" | "const_declaration" | "layer_declaration" => {
-                out.push(Declaration { owner: None, name: segments.last().cloned().unwrap_or_default(), target: target(path, last) });
+                let kind = match item.kind() {
+                    "struct_declaration" => Kind::Struct,
+                    "const_declaration" => Kind::Constant,
+                    _ => Kind::Layer,
+                };
+                let detail = item.child_by_field_name("type").map(|t| document.text_of(t).to_string());
+                out.push(Declaration { owner: None, name: segments.last().cloned().unwrap_or_default(), kind, detail, target: target(path, last) });
             }
             "enum_declaration" | "service_declaration" => {
                 let type_name = segments.last().cloned().unwrap_or_default();
-                out.push(Declaration { owner: None, name: type_name.clone(), target: target(path, last) });
+                let (kind, member_kind) = if item.kind() == "enum_declaration" {
+                    (Kind::Enum, Kind::EnumMember)
+                } else {
+                    (Kind::Service, Kind::Method)
+                };
+                out.push(Declaration { owner: None, name: type_name.clone(), kind, detail: None, target: target(path, last) });
                 let Some(body) = item.child_by_field_name("body") else { continue };
                 let mut members = body.walk();
                 for member in body.named_children(&mut members) {
@@ -504,6 +686,8 @@ fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declarat
                         out.push(Declaration {
                             owner: Some(type_name.clone()),
                             name: strip_raw(document.text_of(member_name)).to_string(),
+                            kind: member_kind,
+                            detail: (member.kind() == "function_signature").then(|| signature(document, member)),
                             target: target(path, member_name),
                         });
                     }
@@ -687,6 +871,44 @@ mod tests {
         w.set(PathBuf::from("other.blood"), "fn g() { ok(1) }\n".to_string());
         let ok = text.find("ok").unwrap();
         assert_eq!(w.highlights(Path::new("main.blood"), ok).len(), 2);
+    }
+
+    /// The completions at the `|` in `marked_path`, as `label:kind`, sorted.
+    fn completions(files: &[(&str, &str)], marked_path: &str) -> Vec<String> {
+        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
+        let offset = entry.1.find('|').expect("a | marks the cursor");
+        entry.1.remove(offset);
+        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
+        let mut found: Vec<String> = workspace(&refs)
+            .completions(Path::new(marked_path), offset)
+            .into_iter()
+            .map(|c| format!("{}:{:?}", c.label, c.kind))
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn completes_locals_in_scope_and_workspace_names() {
+        let native = "const MAX_ROWS: u64 = 10\nfn ok(rc: i32) {}\nstruct Problem { message: str }\nfn Problem.show(p: Problem) {}\n";
+        let main = "fn other(hidden: u64) {}\nfn main(path: str) {\n    let width: u64 = 4\n    let total = wi|\n    let later = 1\n}\n";
+        let found = completions(&[("native.blood", native), ("main.blood", main)], "main.blood");
+        assert_eq!(found, ["MAX_ROWS:Constant", "Problem:Struct", "main:Function", "ok:Function", "other:Function", "path:Variable", "width:Variable"]);
+    }
+
+    #[test]
+    fn completes_pattern_bindings_inside_their_arm() {
+        let main = "fn f(o: Option<u64>) -> u64 {\n    match o {\n        .Some(value) => val|\n    }\n}\n";
+        let found = completions(&[("main.blood", main)], "main.blood");
+        assert!(found.contains(&"value:Variable".to_string()), "{found:?}");
+        assert!(found.contains(&"o:Variable".to_string()), "{found:?}");
+    }
+
+    #[test]
+    fn no_name_completions_after_a_dot() {
+        let main = "fn f(lines: Vec<str>) {\n    lines.|\n}\n";
+        assert!(completions(&[("main.blood", main)], "main.blood").is_empty());
     }
 
     #[test]

@@ -8,9 +8,10 @@ use std::str::FromStr;
 
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification as _};
-use lsp_types::request::{DocumentHighlightRequest, GotoDefinition, References, Request as _};
+use lsp_types::request::{Completion, DocumentHighlightRequest, GotoDefinition, References, Request as _};
 use lsp_types::{
-    DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
+    CompletionItem, CompletionItemKind, CompletionOptions, CompletionParams, CompletionResponse, DocumentHighlight,
+    DocumentHighlightKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 
@@ -29,6 +30,7 @@ pub fn capabilities() -> ServerCapabilities {
         definition_provider: Some(OneOf::Left(true)),
         references_provider: Some(OneOf::Left(true)),
         document_highlight_provider: Some(OneOf::Left(true)),
+        completion_provider: Some(CompletionOptions::default()),
         ..ServerCapabilities::default()
     }
 }
@@ -89,6 +91,12 @@ fn handle_request(workspace: &Workspace, request: Request) -> Response {
             let result = serde_json::from_value::<GotoDefinitionParams>(request.params)
                 .ok()
                 .and_then(|params| definition(workspace, params));
+            Response::new_ok(request.id, result)
+        }
+        Completion::METHOD => {
+            let result = serde_json::from_value::<CompletionParams>(request.params)
+                .ok()
+                .map(|params| CompletionResponse::Array(completions(workspace, params)));
             Response::new_ok(request.id, result)
         }
         DocumentHighlightRequest::METHOD => {
@@ -180,6 +188,33 @@ fn highlights(workspace: &Workspace, params: DocumentHighlightParams) -> Vec<Doc
         .collect()
 }
 
+fn completions(workspace: &Workspace, params: CompletionParams) -> Vec<CompletionItem> {
+    let position = params.text_document_position;
+    let Some(path) = path_of(&position.text_document.uri) else { return vec![] };
+    let Some(document) = workspace.document(&path) else { return vec![] };
+    let offset = document.offset(position.position.line, position.position.character);
+    workspace
+        .completions(&path, offset)
+        .into_iter()
+        .map(|c| CompletionItem {
+            kind: Some(match c.kind {
+                analysis::Kind::Variable => CompletionItemKind::VARIABLE,
+                analysis::Kind::Function => CompletionItemKind::FUNCTION,
+                analysis::Kind::Method => CompletionItemKind::METHOD,
+                analysis::Kind::Struct => CompletionItemKind::STRUCT,
+                analysis::Kind::Enum => CompletionItemKind::ENUM,
+                analysis::Kind::EnumMember => CompletionItemKind::ENUM_MEMBER,
+                analysis::Kind::Constant => CompletionItemKind::CONSTANT,
+                analysis::Kind::Service => CompletionItemKind::INTERFACE,
+                analysis::Kind::Layer => CompletionItemKind::CLASS,
+            }),
+            detail: c.detail,
+            label: c.label,
+            ..CompletionItem::default()
+        })
+        .collect()
+}
+
 fn handle_notification(workspace: &mut Workspace, notification: Notification) {
     match notification.method.as_str() {
         DidOpenTextDocument::METHOD => {
@@ -262,6 +297,17 @@ mod tests {
         let Message::Response(marks) = client.receiver.recv().unwrap() else { panic!("expected a response") };
         assert_eq!(marks.response_result.unwrap(), json!([
             { "range": { "start": { "line": 1, "character": 6 }, "end": { "line": 1, "character": 8 } }, "kind": 3 }]));
+
+        client.sender.send(notify("textDocument/didChange", json!({
+            "textDocument": { "uri": main, "version": 2 },
+            "contentChanges": [{ "text": "namespace thorn;\nfn main() {\n    o\n}\n" }] }))).unwrap();
+        client.sender.send(request(6, "textDocument/completion", json!({
+            "textDocument": { "uri": main }, "position": { "line": 2, "character": 5 } }))).unwrap();
+        let Message::Response(suggestions) = client.receiver.recv().unwrap() else { panic!("expected a response") };
+        let items = suggestions.response_result.unwrap();
+        let ok = items.as_array().unwrap().iter().find(|i| i["label"] == "ok").expect("ok is suggested");
+        assert_eq!(ok["kind"], json!(3));
+        assert_eq!(ok["detail"], json!("fn ok(rc: i32) needs { Sys } fails { Problem }"));
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();
