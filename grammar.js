@@ -55,6 +55,9 @@ export default grammar({
     [$.scoped_identifier, $.scoped_type_identifier],
     [$._pattern, $.struct_pattern],
     [$._pattern, $.scoped_identifier, $.scoped_type_identifier],
+    // `assert` followed by a value is an assertion; alone, as in
+    // `f(a, assert, b)`, it is a name.
+    [$._expression, $.assert_expression],
     // `x is .Some(` continues the pattern or calls the `is` result.
     [$._pattern, $.tuple_struct_pattern],
   ],
@@ -492,6 +495,9 @@ export default grammar({
     // Only the expressions that field defaults use so far.
     _expression: $ => choice(
       $.identifier,
+      // `assert` is not reserved: regex's code names a parameter `assert` and
+      // passes it on, as in `pat_cap_frame(open, outer, assert, 0, "")`.
+      alias("assert", $.identifier),
       $.boolean_literal,
       $.integer_literal,
       $.float_literal,
@@ -586,7 +592,7 @@ export default grammar({
     // `ps.Value.Bool { value: b } => assert b`. It takes no message, and
     // outside tests it needs `std.test.Asserts`, so it may be a library
     // operation. The node name is a placeholder; see the README.
-    assert_expression: $ => prec.right(seq("assert", $._expression)),
+    assert_expression: $ => prec.dynamic(1, prec.right(seq("assert", $._expression))),
 
     // An expression, as in a match arm: `.None => return .None`. A bare
     // `return` is always followed by `}` in the sources.

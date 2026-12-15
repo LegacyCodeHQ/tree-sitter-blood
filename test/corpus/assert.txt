@@ -47,3 +47,19 @@ fn f() {
               pattern: (wildcard_pattern)
               value: (assert_expression
                 (boolean_literal)))))))))
+
+================================================================================
+Assert as a variable name
+================================================================================
+
+priv fn pat_frame(open: u64, outer: Flags, assert: bool) -> Frame {
+    pat_cap_frame(open, outer, assert, 0, "")
+}
+
+priv fn pat_cap_frame(open: u64, outer: Flags, assert: bool, cap_idx: u64, move cap_name: str) -> Frame {
+    Frame { alts: std.buf.one<buf<u64>>(std.buf.new<u64>()), outer, open, assert, cap_idx, cap_name }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration (visibility_modifier) name: (identifier) parameters: (parameters (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier))) return_type: (type_identifier) body: (block (expression_statement (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (identifier) (integer_literal) (string_literal)))))) (function_declaration (visibility_modifier) name: (identifier) parameters: (parameters (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter (parameter_mode) name: (identifier) type: (type_identifier))) return_type: (type_identifier) body: (block (expression_statement (struct_expression name: (type_identifier) body: (field_initializer_list (field_initializer name: (identifier) value: (call_expression function: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) type_arguments: (type_arguments (generic_type type: (type_identifier) type_arguments: (type_arguments (type_identifier)))) arguments: (arguments (call_expression function: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) type_arguments: (type_arguments (type_identifier)) arguments: (arguments))))) (field_initializer name: (identifier)) (field_initializer name: (identifier)) (field_initializer name: (identifier)) (field_initializer name: (identifier)) (field_initializer name: (identifier))))))))
