@@ -69,7 +69,20 @@ export default grammar({
       field("type", $._type),
     ),
 
-    _type: $ => choice($._type_name, $.generic_type),
+    _type: $ => choice($._type_name, $.generic_type, $.array_type, $.slice_type),
+
+    // `[u8; 256]`, a fixed-size value. Every element type in the sources is a
+    // name and every length a decimal literal.
+    array_type: $ => seq(
+      "[",
+      field("element", $._type_name),
+      ";",
+      field("length", $.integer_literal),
+      "]",
+    ),
+
+    // `[u8]`, a view of elements stored elsewhere.
+    slice_type: $ => seq("[", field("element", $._type_name), "]"),
 
     // `Vec<i32>`, `Map<u64, Vec<u64>>`, `std.Option<u64>`.
     generic_type: $ => seq(
@@ -87,6 +100,9 @@ export default grammar({
       ".",
       field("name", typeIdentifier($)),
     ),
+
+    // Decimal only for now; expressions also use suffixes such as `0u64`.
+    integer_literal: _ => /[0-9]+/,
 
     identifier: _ => /[A-Za-z_][A-Za-z0-9_]*/,
 

@@ -261,3 +261,59 @@ struct ClassSet {
                     scope: (identifier)
                     name: (identifier))
                   name: (type_identifier))))))))))
+
+================================================================================
+Array field types
+================================================================================
+
+struct Teddy {
+    priv first_off: [u32; 257],
+    priv first_mask: [u8; 256],
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        (visibility_modifier)
+        name: (identifier)
+        type: (array_type
+          element: (type_identifier)
+          length: (integer_literal)))
+      (field_declaration
+        (visibility_modifier)
+        name: (identifier)
+        type: (array_type
+          element: (type_identifier)
+          length: (integer_literal))))))
+
+================================================================================
+Slice field types
+================================================================================
+
+struct SJsonParser {
+    bs: [u8]
+    items: [std.bytes.Bytes]
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (slice_type
+          element: (type_identifier)))
+      (field_declaration
+        name: (identifier)
+        type: (slice_type
+          element: (scoped_type_identifier
+            scope: (scoped_identifier
+              scope: (identifier)
+              name: (identifier))
+            name: (type_identifier)))))))
