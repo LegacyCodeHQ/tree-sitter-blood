@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  The Marketplace icon, images/icon.png: the drop from blood-lang.org with the website's own ink
+  and grain filters, on its background, with 32 px margins in a 256 px square. Regenerate with:
+
+    chrome-headless-shell --hide-scrollbars --force-device-scale-factor=2 --window-size=128,128 \
+      --screenshot=images/icon.png "file://$PWD/design/icon.html"
+-->
+<html><head><style>
+  /* 128 CSS px canvas rendered at 2x = 256 px. The website's drop is 88 CSS px tall; ours is 96,
+     so every filter length is scaled by 96/88 to look like the website's drop zoomed. */
+  html, body { margin: 0; background: #0a0a0a; width: 128px; height: 128px; overflow: hidden; }
+  svg.drop { position: absolute; top: 16px; height: 96px; aspect-ratio: 316 / 450.54;
+             left: calc((128px - 96px * 316 / 450.54) / 2); filter: url(#icon); }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="icon" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+    <!-- The website's bs-ink filter: baseFrequency 0.025 0.0325, scale 1.9, at 88 px. -->
+    <feTurbulence type="fractalNoise" baseFrequency="0.022917 0.029792" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.0727" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+    <!-- The website's grain layer: fractal noise 0.85, contrast x4, multiplied at 24%. -->
+    <feTurbulence type="fractalNoise" baseFrequency="0.779167" numOctaves="2" seed="4" result="t"/>
+    <feColorMatrix in="t" type="saturate" values="0" result="gray"/>
+    <feComponentTransfer in="gray" result="grain">
+      <feFuncR type="linear" slope="4" intercept="-1.1"/><feFuncG type="linear" slope="4" intercept="-1.1"/>
+      <feFuncB type="linear" slope="4" intercept="-1.1"/><feFuncA type="linear" slope="0" intercept="1"/>
+    </feComponentTransfer>
+    <feComponentTransfer in="grain" result="soft">
+      <feFuncR type="linear" slope="0.24" intercept="0.76"/><feFuncG type="linear" slope="0.24" intercept="0.76"/>
+      <feFuncB type="linear" slope="0.24" intercept="0.76"/>
+    </feComponentTransfer>
+    <feBlend in="ink" in2="soft" mode="multiply" result="speckled"/>
+    <feComposite in="speckled" in2="ink" operator="in"/>
+  </filter>
+</svg>
+<svg class="drop" viewBox="354 297.48 316 450.54"><path fill="#dc1f3a" d="M 494.75 307.36 A 20 20 0 0 1 529.25 307.36 L 648.24 510 A 158 158 0 1 1 375.76 510 Z"/></svg>
+</body></html>

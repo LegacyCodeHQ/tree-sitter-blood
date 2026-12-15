@@ -30,3 +30,14 @@ test("the bundle the manifest names is what the build writes", () => {
   expect(manifest.scripts.build).toContain("--outfile dist/extension.js");
   expect(manifest.scripts.build).toContain("--external vscode");
 });
+
+test("the Marketplace icon is a PNG of at least 128 pixels, on a banner of its color", () => {
+  // The Marketplace refuses SVG icons and asks for 256x256 for high-resolution screens.
+  expect(manifest.icon).toEndWith(".png");
+  const png = readFileSync(join(root, manifest.icon));
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(256);
+  expect(png.readUInt32BE(20)).toBeGreaterThanOrEqual(256);
+  // blood-lang.org's background, which the icon also uses, so the icon blends into the banner.
+  expect(manifest.galleryBanner).toEqual({ color: "#0a0a0a", theme: "dark" });
+});

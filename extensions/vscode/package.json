@@ -4,6 +4,11 @@
   "description": "Blood language support: go-to-definition, references, hover, completion, and a file icon.",
   "version": "0.0.1",
   "publisher": "legacycodehq",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#0a0a0a",
+    "theme": "dark"
+  },
   "license": "Apache-2.0",
   "private": true,
   "repository": {
