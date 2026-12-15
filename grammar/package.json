@@ -1,6 +1,6 @@
 {
   "name": "@legacycodehq/tree-sitter-blood",
-  "version": "0.0.1",
+  "version": "0.0.1-alpha.0",
   "description": "Tree-sitter grammar for Blood",
   "type": "module",
   "repository": {
