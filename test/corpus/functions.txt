@@ -285,3 +285,31 @@ priv fn host_sum_words(acc: simd<u16, 16>, w: simd<u16, 16>) -> simd<u16, 16> {}
         (type_identifier)
         (integer_literal)))
     body: (block)))
+
+================================================================================
+Raw identifier
+================================================================================
+
+priv fn trt_snapshot(rt: PsRuntime) -> Vec<u8> needs { std.r#test.Asserts } {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    (visibility_modifier)
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (generic_type
+      type: (type_identifier)
+      type_arguments: (type_arguments
+        (type_identifier)))
+    needs: (needs_clause
+      (scoped_type_identifier
+        scope: (scoped_identifier
+          scope: (identifier)
+          name: (identifier))
+        name: (type_identifier)))
+    body: (block)))

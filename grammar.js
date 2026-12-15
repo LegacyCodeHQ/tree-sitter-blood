@@ -248,7 +248,8 @@ export default grammar({
     // that use them.
     integer_literal: _ => /[0-9]+(u8|u16|u32|u64|i16|i32|i64)?/,
 
-    identifier: _ => /[A-Za-z_][A-Za-z0-9_]*/,
+    // `r#test` writes a keyword as a name.
+    identifier: _ => /(r#)?[A-Za-z_][A-Za-z0-9_]*/,
 
     // Blood has line comments only; `///` starts a doc comment. `///` also
     // matches `//.*`, so the doc comment needs the higher lexical precedence.

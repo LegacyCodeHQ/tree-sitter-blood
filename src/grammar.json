@@ -1225,7 +1225,7 @@
     },
     "identifier": {
       "type": "PATTERN",
-      "value": "[A-Za-z_][A-Za-z0-9_]*"
+      "value": "(r#)?[A-Za-z_][A-Za-z0-9_]*"
     },
     "comment": {
       "type": "TOKEN",
