@@ -10,6 +10,8 @@ Editor tooling for the [Blood programming language](https://github.com/anomalyco
 > Blood's compiler is public. Then I'll check the grammar against the real
 > compiler and fix what I got wrong.
 
+![Thorn's Blood code in VS Code with the Blood extension: syntax colors and the red drop file icon](docs/vscode.png)
+
 ## Projects
 
 - [`tree-sitter-blood/`](tree-sitter-blood): the Tree-sitter grammar and its queries.
