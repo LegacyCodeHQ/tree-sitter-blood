@@ -209,9 +209,11 @@ export default grammar({
       ">",
     ),
 
-    // A trailing comma is optional when arguments span lines.
+    // The `(` touches the callee, as in every call in the sources, so a `(`
+    // that starts a line begins a new statement. A trailing comma is
+    // optional when arguments span lines.
     arguments: $ => seq(
-      "(",
+      alias(token.immediate("("), "("),
       optional(seq(sep1(choice($._expression, $.mode_argument), ","), optional(","))),
       ")",
     ),

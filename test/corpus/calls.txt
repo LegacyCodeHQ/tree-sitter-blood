@@ -172,3 +172,43 @@ fn f() {
             (mode_argument
               (parameter_mode)
               value: (identifier))))))))
+
+================================================================================
+Parenthesized expression on the next line
+================================================================================
+
+fn f() {
+    let hi: u32 = data.to_u32()
+    ((lo | (hi << 8u32)) & 0xffffu32).to_u16()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (call_expression
+          function: (member_expression
+            value: (identifier)
+            member: (identifier))
+          arguments: (arguments)))
+      (expression_statement
+        (call_expression
+          function: (member_expression
+            value: (parenthesized_expression
+              (binary_expression
+                left: (parenthesized_expression
+                  (binary_expression
+                    left: (identifier)
+                    right: (parenthesized_expression
+                      (binary_expression
+                        left: (identifier)
+                        right: (integer_literal)))))
+                right: (integer_literal)))
+            member: (identifier))
+          arguments: (arguments))))))
