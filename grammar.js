@@ -122,6 +122,7 @@ export default grammar({
       $.while_expression,
       $.for_expression,
       $.loop_expression,
+      $.match_expression,
     )),
 
     // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
@@ -173,6 +174,73 @@ export default grammar({
     break_expression: $ => prec.right(seq("break", optional($._expression))),
 
     continue_expression: _ => "continue",
+
+    // `match v { pattern => value, … }`. Arms are separated by commas or
+    // newlines; an arm's value may be a block. The sources have no guards.
+    match_expression: $ => seq(
+      "match",
+      field("value", $._expression),
+      field("body", $.match_block),
+    ),
+
+    match_block: $ => seq("{", repeat($.match_arm), "}"),
+
+    match_arm: $ => seq(
+      field("pattern", $._pattern),
+      "=>",
+      field("value", choice($._expression, $.block)),
+      optional(","),
+    ),
+
+    // `()`, as in a match arm that does nothing: `_ => ()`.
+    unit_expression: _ => seq("(", ")"),
+
+    _pattern: $ => choice(
+      $.wildcard_pattern,
+      $.identifier,
+      $.integer_literal,
+      $.char_literal,
+      $.boolean_literal,
+      $.implicit_variant,
+      $.scoped_identifier,
+      $.struct_pattern,
+      $.tuple_struct_pattern,
+      $.tuple_pattern,
+      $.or_pattern,
+    ),
+
+    wildcard_pattern: _ => "_",
+
+    // `Option.Some { value: x }`, `.Sym { set }`, `std.json.Bad { at, .. }`.
+    struct_pattern: $ => seq(
+      field("type", choice($._type_name, $.implicit_variant)),
+      "{",
+      optional(seq(
+        sep1(choice($.field_pattern, $.remaining_field_pattern), ","),
+        optional(","),
+      )),
+      "}",
+    ),
+
+    // `value: x`, or the shorthand `set`, which binds the field to its name.
+    field_pattern: $ => seq(
+      field("name", $.identifier),
+      optional(seq(":", field("pattern", $._pattern))),
+    ),
+
+    remaining_field_pattern: _ => "..",
+
+    // `.Done(value)`, `.Some(c)`.
+    tuple_struct_pattern: $ => seq(
+      field("type", choice($.implicit_variant, $.identifier, $.scoped_identifier)),
+      alias(token.immediate("("), "("),
+      sep1($._pattern, ","),
+      ")",
+    ),
+
+    tuple_pattern: $ => seq("(", $._pattern, repeat1(seq(",", $._pattern)), ")"),
+
+    or_pattern: $ => prec.left(seq($._pattern, "|", $._pattern)),
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
@@ -271,6 +339,8 @@ export default grammar({
       $.while_expression,
       $.for_expression,
       $.loop_expression,
+      $.match_expression,
+      $.unit_expression,
       $.break_expression,
       $.continue_expression,
     ),

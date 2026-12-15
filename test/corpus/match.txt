@@ -1,0 +1,76 @@
+================================================================================
+Match with struct patterns, rest and wildcard
+================================================================================
+
+fn f() {
+    match m.lead {
+        LeadSkip.Exact { full: true } => return s == m.lead_lit,
+        LeadSkip.Fold { full: true, fmask, .. } => {
+            return s.len == m.lead_lit.len && eq_fold_lit(s, 0, m.lead_lit, fmask);
+        },
+        _ => (),
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (match_expression value: (member_expression value: (identifier) member: (identifier)) body: (match_block (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (boolean_literal))) value: (return_expression (binary_expression left: (identifier) right: (member_expression value: (identifier) member: (identifier))))) (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (boolean_literal)) (field_pattern name: (identifier)) (remaining_field_pattern)) value: (block (expression_statement (return_expression (binary_expression left: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier))) right: (call_expression function: (identifier) arguments: (arguments (identifier) (integer_literal) (member_expression value: (identifier) member: (identifier)) (identifier)))))))) (match_arm pattern: (wildcard_pattern) value: (unit_expression))))))))
+
+================================================================================
+Match on a tuple
+================================================================================
+
+fn f() -> bool {
+    match (a, b) {
+        (Option.None, Option.None) => true,
+        (Option.Some { value: x }, Option.Some { value: y }) => x.lo == y.lo && x.hi == y.hi,
+        _ => false,
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) return_type: (type_identifier) body: (block (expression_statement (match_expression value: (tuple_expression (identifier) (identifier)) body: (match_block (match_arm pattern: (tuple_pattern (scoped_identifier scope: (identifier) name: (identifier)) (scoped_identifier scope: (identifier) name: (identifier))) value: (boolean_literal)) (match_arm pattern: (tuple_pattern (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (identifier))) (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (identifier)))) value: (binary_expression left: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (member_expression value: (identifier) member: (identifier))) right: (binary_expression left: (member_expression value: (identifier) member: (identifier)) right: (member_expression value: (identifier) member: (identifier))))) (match_arm pattern: (wildcard_pattern) value: (boolean_literal))))))))
+
+================================================================================
+Or patterns and shorthand fields
+================================================================================
+
+fn f() -> bool {
+    match parts.get(id) {
+        Part.Sym { set } => pat_holds(sets.get(set), 10),
+        Part.Series { kids } | Part.Choice { kids } => {
+            for k: u64 in 0..kids.len() { if part_can_match_nl(parts, sets, kids.get(k)) { return true } }; false
+        },
+        Part.Capture { body, .. } => part_can_match_nl(parts, sets, body),
+        Part.Repeat { body, min: _, max, possessive: _, lazy: _ } => max > 0 && part_can_match_nl(parts, sets, body),
+        _ => false,
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) return_type: (type_identifier) body: (block (expression_statement (match_expression value: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments (identifier))) body: (match_block (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier))) value: (call_expression function: (identifier) arguments: (arguments (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments (identifier))) (integer_literal)))) (match_arm pattern: (or_pattern (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier))) (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier)))) value: (block (expression_statement (for_expression pattern: (identifier) type: (type_identifier) value: (range_expression start: (integer_literal) end: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments))) body: (block (expression_statement (if_expression condition: (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments (identifier))))) consequence: (block (expression_statement (return_expression (boolean_literal))))))))) (expression_statement (boolean_literal)))) (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier)) (remaining_field_pattern)) value: (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (identifier)))) (match_arm pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier)) (field_pattern name: (identifier) pattern: (wildcard_pattern)) (field_pattern name: (identifier)) (field_pattern name: (identifier) pattern: (wildcard_pattern)) (field_pattern name: (identifier) pattern: (wildcard_pattern))) value: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (identifier))))) (match_arm pattern: (wildcard_pattern) value: (boolean_literal))))))))
+
+================================================================================
+Character and leading-dot variant patterns
+================================================================================
+
+fn f() {
+    match c {
+        '(' => lex_tok_new(TOK_LPAREN, start, start + 1u64),
+        ')' => lex_tok_new(TOK_RPAREN, start, start + 1u64),
+    }
+    match pcre_single_scalar(p.sets.get(set.to_u64())) {
+        .Some(c) => {
+            if out.len() + utf8_width(c) > 4096 { return false };
+            pcre_push_utf8_scalar(c, mut out);
+            true
+        },
+        .None => false,
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (match_expression value: (identifier) body: (match_block (match_arm pattern: (char_literal) value: (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (binary_expression left: (identifier) right: (integer_literal))))) (match_arm pattern: (char_literal) value: (call_expression function: (identifier) arguments: (arguments (identifier) (identifier) (binary_expression left: (identifier) right: (integer_literal)))))))) (expression_statement (match_expression value: (call_expression function: (identifier) arguments: (arguments (call_expression function: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) arguments: (arguments (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments)))))) body: (match_block (match_arm pattern: (tuple_struct_pattern type: (implicit_variant name: (identifier)) (identifier)) value: (block (expression_statement (if_expression condition: (binary_expression left: (binary_expression left: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments)) right: (call_expression function: (identifier) arguments: (arguments (identifier)))) right: (integer_literal)) consequence: (block (expression_statement (return_expression (boolean_literal)))))) (expression_statement (call_expression function: (identifier) arguments: (arguments (identifier) (mode_argument (parameter_mode) value: (identifier))))) (expression_statement (boolean_literal)))) (match_arm pattern: (implicit_variant name: (identifier)) value: (boolean_literal))))))))
