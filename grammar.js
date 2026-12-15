@@ -130,6 +130,7 @@ export default grammar({
       $.for_expression,
       $.loop_expression,
       $.match_expression,
+      $.try_expression,
     )),
 
     // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
@@ -198,6 +199,20 @@ export default grammar({
       field("value", choice($._expression, $.block)),
       optional(","),
     ),
+
+    // `try { … } catch { e => .Err(e) }` turns a failure into a value; the
+    // catch arms are match arms. `try templates.pop()` does the same for one
+    // expression.
+    try_expression: $ => choice(
+      seq("try", field("body", $.block), field("catch", $.catch_clause)),
+      prec(PREC.unary, seq("try", field("value", $._expression))),
+    ),
+
+    catch_clause: $ => seq("catch", field("body", $.match_block)),
+
+    // `fail problem("…")` fails with an error from the function's `fails`
+    // list.
+    fail_expression: $ => prec.right(seq("fail", $._expression)),
 
     // `x is .Some(v)` tests a value against a pattern and binds its names.
     // It binds tighter than `&&`: `known is .Null && !refresh`.
@@ -352,6 +367,8 @@ export default grammar({
       $.struct_expression,
       $.return_expression,
       $.assert_expression,
+      $.try_expression,
+      $.fail_expression,
       $.call_expression,
       $.propagate_expression,
       $.if_expression,
