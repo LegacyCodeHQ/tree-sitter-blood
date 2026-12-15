@@ -14,11 +14,12 @@ Code does not use Tree-sitter grammars.
 ## Language server
 
 The extension starts `blood-language-server` from the `blood.server.path`
-setting, or else from your PATH. Install it with:
-
-```sh
-cargo install blood-language-server
-```
+setting, else from your PATH. Otherwise it downloads the server for your
+platform once, from the GitHub release tagged
+`blood-language-server/v<version>`, into the extension's storage, and removes
+servers of other versions. The version is `SERVER_VERSION` in `src/server.ts`;
+`bun run sync-server-version` sets it from `blood-language-server/Cargo.toml`,
+and `bun run test` fails when the two differ.
 
 ## Development
 

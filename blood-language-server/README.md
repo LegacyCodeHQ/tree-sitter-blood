@@ -49,8 +49,9 @@ builds it for each platform, and then:
   (`.zip` on Windows)
 
 The Zed extension downloads the release matching its pinned server version.
-After releasing, run `bun run sync-server-version` in `extensions/zed/blood` and
-release the extension.
+The Zed and VS Code extensions download the release matching their pinned
+server version. After releasing, run `bun run sync-server-version` in
+`extensions/zed/blood` and `extensions/vscode`, and release the extensions.
 
 ## Development
 

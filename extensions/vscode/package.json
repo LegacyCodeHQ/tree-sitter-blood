@@ -50,7 +50,8 @@
     "build": "bun build src/extension.ts --target=node --format=cjs --minify --external vscode --outfile dist/extension.js",
     "package": "bun run build && mkdir -p build && vsce package --no-dependencies --out build/",
     "typecheck": "tsc --noEmit",
-    "test": "bun run typecheck && bun test ./test"
+    "sync-server-version": "bun scripts/sync-server-version.ts",
+    "test": "bun scripts/sync-server-version.ts --check && bun run typecheck && bun test ./test"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
