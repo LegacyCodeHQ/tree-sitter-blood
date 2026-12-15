@@ -197,7 +197,11 @@ export default grammar({
     // Statements end at a newline or an optional `;`.
     block: $ => seq("{", repeat(seq($._statement, optional(";"))), "}"),
 
-    _statement: $ => choice($.let_declaration, $.expression_statement),
+    _statement: $ => choice($.let_declaration, $.defer_statement, $.expression_statement),
+
+    // `defer { casket.close_fd(fd) }`. The uses suggest cleanup when the scope
+    // exits: closing a lock, restoring a signal mask. Always a statement.
+    defer_statement: $ => seq("defer", field("body", $.block)),
 
     // `let x: T = e`, `let (a, b): (T, U) = e` or `let LexAcc { text } = acc`.
     // Locals are mutable; there is no `let mut`. A pattern that may not match
