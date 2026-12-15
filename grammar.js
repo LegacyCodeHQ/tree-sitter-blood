@@ -108,7 +108,8 @@ export default grammar({
       "}",
     ),
 
-    layer_list: $ => seq("{", sep1($._type_name, ","), "}"),
+    // A trailing comma ends a list that spans lines, as in one `provide`.
+    layer_list: $ => seq("{", sep1($._type_name, ","), optional(","), "}"),
 
     // `service ps.Host { fn call(…) -> ps.Return; }` declares the operations
     // a layer implements. An `extern service` binds each one to a C symbol:
