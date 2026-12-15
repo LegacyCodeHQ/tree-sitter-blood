@@ -1,5 +1,5 @@
 * text=auto eol=lf
 
-# Generated from the grammar's queries and from Zed's icon theme by each extension's scripts
+# Generated from the grammar's queries and from Zed's icon theme by the extension's scripts
 extensions/zed/languages/blood/highlights.scm linguist-generated
-extensions/zed-icon-theme/icon_themes/blood.json linguist-generated
+extensions/zed/icon_themes/blood.json linguist-generated

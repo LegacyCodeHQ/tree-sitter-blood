@@ -13,6 +13,19 @@ installed there. Otherwise it downloads the server for your platform from this
 repository's latest GitHub release, pre-releases included, and reuses it until
 a newer release appears.
 
+## File icon
+
+The extension adds two icon themes, **Zed (Default) with Blood** and **Zed
+(Default) with Blood Light**, which show the Blood drop for `.blood` files.
+Choose one with **icon theme selector: toggle**.
+
+Zed only shows icons from the selected icon theme, so `icon_themes/blood.json`
+copies the default theme's suffix list from Zed's source and adds `blood`; Zed
+takes the icons for the other files from its default theme. Zed draws
+icon-theme images in their own colors, so each variant uses the muted icon gray
+of Zed's One themes. Run `bun run sync-icon-theme` to regenerate the themes for
+the pinned Zed commit.
+
 ## Development
 
 In Zed's Extensions view, choose **Install Dev Extension** and select this

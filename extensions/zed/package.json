@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "sync-highlights": "bun scripts/sync-highlights.ts",
+    "sync-icon-theme": "bun scripts/sync-icon-theme.ts",
     "test": "bun scripts/sync-highlights.ts --check && bun test ./test"
   },
   "devDependencies": {
