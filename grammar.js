@@ -546,9 +546,16 @@ export default grammar({
       field("right", $._expression),
     )),
 
-    // `[]` initializes a `Vec` or a slice. Elements come with more
-    // expressions.
-    list_expression: _ => seq("[", "]"),
+    // `[]`, `["a", "b"]` with an optional trailing comma, or `[0u16; 128]`:
+    // a value repeated a fixed number of times.
+    list_expression: $ => seq(
+      "[",
+      optional(choice(
+        seq(sep1($._expression, ","), optional(",")),
+        seq(field("value", $._expression), ";", field("length", $._expression)),
+      )),
+      "]",
+    ),
 
     boolean_literal: _ => choice("true", "false"),
 
