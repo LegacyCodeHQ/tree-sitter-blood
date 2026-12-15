@@ -32,3 +32,5 @@ jobs:
         working-directory: grammar
       - run: bun run test
         working-directory: extensions/zed
+      - run: bun run test
+        working-directory: extensions/zed-icon-theme

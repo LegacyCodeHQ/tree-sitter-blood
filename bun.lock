@@ -12,6 +12,9 @@
         "tree-sitter": "^0.25.0",
       },
     },
+    "extensions/zed-icon-theme": {
+      "name": "@legacycodehq/zed-blood-icon-theme",
+    },
     "grammar": {
       "name": "@legacycodehq/tree-sitter-blood",
       "version": "0.0.1",
@@ -35,6 +38,8 @@
     "@legacycodehq/tree-sitter-blood": ["@legacycodehq/tree-sitter-blood@workspace:grammar"],
 
     "@legacycodehq/zed-blood": ["@legacycodehq/zed-blood@workspace:extensions/zed"],
+
+    "@legacycodehq/zed-blood-icon-theme": ["@legacycodehq/zed-blood-icon-theme@workspace:extensions/zed-icon-theme"],
 
     "node-addon-api": ["node-addon-api@8.9.2", "", {}, "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg=="],
 
