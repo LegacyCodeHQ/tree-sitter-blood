@@ -11,6 +11,12 @@
 // told apart only by where the name appears.
 const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 
+// Higher binds tighter: `-a.b` is `-(a.b)`.
+const PREC = {
+  unary: 1,
+  member: 2,
+};
+
 // One or more `rule`s separated by `separator`.
 const sep1 = (rule, separator) => seq(rule, repeat(seq(separator, rule)));
 
@@ -78,9 +84,18 @@ export default grammar({
       $.string_literal,
       $.list_expression,
       $.unary_expression,
+      $.member_expression,
     ),
 
-    unary_expression: $ => seq("-", field("operand", $._expression)),
+    // Every `a.b`: a field, a namespace member or an enum variant. The parser
+    // cannot tell them apart, so the node does not say which.
+    member_expression: $ => prec(PREC.member, seq(
+      field("value", $._expression),
+      ".",
+      field("member", $.identifier),
+    )),
+
+    unary_expression: $ => prec(PREC.unary, seq("-", field("operand", $._expression))),
 
     // `[]` initializes a `Vec` or a slice. Elements come with more
     // expressions.

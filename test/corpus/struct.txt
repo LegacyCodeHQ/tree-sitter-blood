@@ -474,3 +474,34 @@ struct ClosureObj {
         name: (identifier)
         type: (type_identifier)
         default: (string_literal)))))
+
+================================================================================
+Dotted default values
+================================================================================
+
+priv struct Parser {
+    budget: BudgetMode = BudgetMode.ConstBounded,
+    limit: u64 = std.u64.MAX,
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    (visibility_modifier)
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (member_expression
+          value: (identifier)
+          member: (identifier)))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)
+        default: (member_expression
+          value: (member_expression
+            value: (identifier)
+            member: (identifier))
+          member: (identifier))))))
