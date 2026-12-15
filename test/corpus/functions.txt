@@ -163,3 +163,91 @@ fn ps_runtime_register_namespace(rt: u64, name: [u8], keys_cb: u64) -> i32 {}
         type: (type_identifier)))
     return_type: (type_identifier)
     body: (block)))
+
+================================================================================
+Function with needs and fails
+================================================================================
+
+fn c(s: str) -> std.ffi.CStr needs { std.mem.Arena } fails { Problem } {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (scoped_type_identifier
+      scope: (scoped_identifier
+        scope: (identifier)
+        name: (identifier))
+      name: (type_identifier))
+    needs: (needs_clause
+      (scoped_type_identifier
+        scope: (scoped_identifier
+          scope: (identifier)
+          name: (identifier))
+        name: (type_identifier)))
+    fails: (fails_clause
+      (type_identifier))
+    body: (block)))
+
+================================================================================
+Effects without a return type
+================================================================================
+
+fn ok(rc: i32) needs { Sys } fails { Problem } {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    needs: (needs_clause
+      (type_identifier))
+    fails: (fails_clause
+      (type_identifier))
+    body: (block)))
+
+================================================================================
+Several services
+================================================================================
+
+fn host_module_namespace(mut vm: Vm, spec: str) -> Option<Slot> needs { ps.Host, ps.Secrets, std.sys.Clock } {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (generic_type
+      type: (type_identifier)
+      type_arguments: (type_arguments
+        (type_identifier)))
+    needs: (needs_clause
+      (scoped_type_identifier
+        scope: (identifier)
+        name: (type_identifier))
+      (scoped_type_identifier
+        scope: (identifier)
+        name: (type_identifier))
+      (scoped_type_identifier
+        scope: (scoped_identifier
+          scope: (identifier)
+          name: (identifier))
+        name: (type_identifier)))
+    body: (block)))

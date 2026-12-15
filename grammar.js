@@ -49,8 +49,16 @@ export default grammar({
       field("name", choice($.identifier, $.scoped_identifier)),
       field("parameters", $.parameters),
       optional(seq("->", field("return_type", $._type))),
+      optional(field("needs", $.needs_clause)),
+      optional(field("fails", $.fails_clause)),
       field("body", $.block),
     ),
+
+    // Typed effects. A function declares the services it requires, such as
+    // `std.sys.Clock`, and the errors it can fail with.
+    needs_clause: $ => seq("needs", "{", sep1($._type_name, ","), "}"),
+
+    fails_clause: $ => seq("fails", "{", sep1($._type_name, ","), "}"),
 
     // A trailing comma ends parameter lists that span lines.
     parameters: $ => seq(
