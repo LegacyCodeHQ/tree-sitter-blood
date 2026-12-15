@@ -17,7 +17,7 @@
     },
     "tree-sitter-blood": {
       "name": "@legacycodehq/tree-sitter-blood",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "dependencies": {
         "node-addon-api": "^8.5.0",
         "node-gyp-build": "^4.8.4",

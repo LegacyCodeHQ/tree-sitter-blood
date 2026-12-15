@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-blood"
-version = "0.0.1-alpha.0"
+version = "0.0.2"
 dependencies = [
  "cc",
  "tree-sitter",
