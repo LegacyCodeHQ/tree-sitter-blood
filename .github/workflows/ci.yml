@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   # The grammar's own checks, so its status does not depend on the other projects.
-  grammar:
+  tree-sitter-blood:
     runs-on: ubuntu-latest
     defaults:
       run:

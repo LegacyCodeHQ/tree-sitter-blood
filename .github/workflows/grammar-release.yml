@@ -1,11 +1,11 @@
 name: Grammar release
 
-# Push a tag such as `grammar-v0.0.1` to test the grammar and publish
+# Push a tag such as `tree-sitter-blood-v0.0.1` to test the grammar and publish
 # @legacycodehq/tree-sitter-blood to npm. npm trusts this workflow as the package's publisher,
 # so no token is stored, and the package carries provenance pointing at this run.
 on:
   push:
-    tags: ['grammar-v*']
+    tags: ['tree-sitter-blood-v*']
 
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
         working-directory: grammar
         shell: bash
         run: |
-          tag="${GITHUB_REF_NAME#grammar-v}"
+          tag="${GITHUB_REF_NAME#tree-sitter-blood-v}"
           npm_version=$(node -p 'require("./package.json").version')
           json_version=$(node -p 'require("./tree-sitter.json").metadata.version')
           cargo_version=$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f2)
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           # A version with a suffix, such as 0.0.2-alpha.0, must not become `latest`.
-          if [[ "${GITHUB_REF_NAME#grammar-v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
+          if [[ "${GITHUB_REF_NAME#tree-sitter-blood-v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
           npm publish --access public --provenance --tag "$dist_tag"
 
   github-release:
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#grammar-v}"
+          version="${GITHUB_REF_NAME#tree-sitter-blood-v}"
           flags=(--verify-tag --title "Tree-sitter Blood $version"
             --notes "Published to npm as [@legacycodehq/tree-sitter-blood@$version](https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/$version).")
           # Like the npm tag, a version with a suffix is a prerelease.

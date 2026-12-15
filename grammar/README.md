@@ -43,7 +43,7 @@ These choices are not settled by the sources:
 
 ## Releases
 
-Pushing a tag such as `grammar-v0.0.1` runs
+Pushing a tag such as `tree-sitter-blood-v0.0.1` runs
 `.github/workflows/grammar-release.yml`, which checks the tag matches the
 version in `package.json`, `tree-sitter.json` and `Cargo.toml`, tests the
 grammar, and publishes it to npm with provenance. npm trusts that workflow as
