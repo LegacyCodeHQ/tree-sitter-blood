@@ -313,3 +313,15 @@ priv fn trt_snapshot(rt: PsRuntime) -> Vec<u8> needs { std.r#test.Asserts } {}
           name: (identifier))
         name: (type_identifier)))
     body: (block)))
+
+================================================================================
+Requires clause
+================================================================================
+
+priv fn possessive(mut n: Nfa, mask: u64, min: u64, max: u64, to: u64) -> u64 requires min <= max {}
+
+priv fn rfind_nl_after(d: [u8], floor: u64, hit: u64) -> u64 requires floor <= hit && hit <= d.len {}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration (visibility_modifier) name: (identifier) parameters: (parameters (parameter (parameter_mode) name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier))) return_type: (type_identifier) requires: (requires_clause (binary_expression left: (identifier) right: (identifier))) body: (block)) (function_declaration (visibility_modifier) name: (identifier) parameters: (parameters (parameter name: (identifier) type: (slice_type element: (type_identifier))) (parameter name: (identifier) type: (type_identifier)) (parameter name: (identifier) type: (type_identifier))) return_type: (type_identifier) requires: (requires_clause (binary_expression left: (binary_expression left: (identifier) right: (identifier)) right: (binary_expression left: (identifier) right: (member_expression value: (identifier) member: (identifier))))) body: (block)))

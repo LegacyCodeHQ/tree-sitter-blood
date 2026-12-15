@@ -162,8 +162,13 @@ export default grammar({
       optional(seq("->", field("return_type", $._type))),
       optional(field("needs", $.needs_clause)),
       optional(field("fails", $.fails_clause)),
+      optional(field("requires", $.requires_clause)),
       field("body", $.block),
     ),
+
+    // A precondition: `-> u64 requires from <= d.len`. The sources never
+    // combine it with `needs` or `fails`, so its place after them is a guess.
+    requires_clause: $ => seq("requires", $._expression),
 
     // Typed effects. A function declares the services it requires, such as
     // `std.sys.Clock`, and the errors it can fail with.
