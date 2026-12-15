@@ -209,3 +209,15 @@ fn f() {
                 name: (identifier))
               name: (identifier))
             name: (identifier)))))))
+
+================================================================================
+String literal in a pattern
+================================================================================
+
+fn f() {
+    assert c.text("b", 2) is Option.Some { value: "b" };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (assert_expression (is_expression value: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments (string_literal (string_content)) (integer_literal))) pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (string_literal (string_content))))))))))

@@ -352,6 +352,8 @@ export default grammar({
       $.integer_literal,
       $.char_literal,
       $.boolean_literal,
+      // `is Option.Some { value: "b" }`, in tests.
+      $.string_literal,
       $.implicit_variant,
       $.scoped_identifier,
       $.struct_pattern,

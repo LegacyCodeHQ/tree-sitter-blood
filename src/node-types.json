@@ -3339,6 +3339,10 @@
             "named": true
           },
           {
+            "type": "string_literal",
+            "named": true
+          },
+          {
             "type": "struct_pattern",
             "named": true
           },
@@ -4549,6 +4553,10 @@
           },
           {
             "type": "scoped_identifier",
+            "named": true
+          },
+          {
+            "type": "string_literal",
             "named": true
           },
           {
@@ -5886,6 +5894,10 @@
             "named": true
           },
           {
+            "type": "string_literal",
+            "named": true
+          },
+          {
             "type": "struct_pattern",
             "named": true
           },
@@ -7038,6 +7050,10 @@
         },
         {
           "type": "scoped_identifier",
+          "named": true
+        },
+        {
+          "type": "string_literal",
           "named": true
         },
         {
@@ -8919,6 +8935,10 @@
           "named": true
         },
         {
+          "type": "string_literal",
+          "named": true
+        },
+        {
           "type": "struct_pattern",
           "named": true
         },
@@ -8986,6 +9006,10 @@
         },
         {
           "type": "scoped_identifier",
+          "named": true
+        },
+        {
+          "type": "string_literal",
           "named": true
         },
         {

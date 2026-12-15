@@ -1688,6 +1688,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "string_literal"
+        },
+        {
+          "type": "SYMBOL",
           "name": "implicit_variant"
         },
         {
