@@ -8,10 +8,10 @@ use std::str::FromStr;
 
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification as _};
-use lsp_types::request::{Completion, DocumentHighlightRequest, GotoDefinition, References, Request as _};
+use lsp_types::request::{Completion, DocumentHighlightRequest, GotoDefinition, HoverRequest, References, Request as _};
 use lsp_types::{
     CompletionItem, CompletionItemKind, CompletionOptions, CompletionParams, CompletionResponse, DocumentHighlight,
-    DocumentHighlightKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
+    DocumentHighlightKind, Hover, HoverContents, HoverParams, HoverProviderCapability, MarkupContent, MarkupKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 
@@ -30,6 +30,7 @@ pub fn capabilities() -> ServerCapabilities {
         definition_provider: Some(OneOf::Left(true)),
         references_provider: Some(OneOf::Left(true)),
         document_highlight_provider: Some(OneOf::Left(true)),
+        hover_provider: Some(HoverProviderCapability::Simple(true)),
         completion_provider: Some(CompletionOptions { trigger_characters: Some(vec![".".to_string()]), ..CompletionOptions::default() }),
         ..ServerCapabilities::default()
     }
@@ -91,6 +92,10 @@ fn handle_request(workspace: &Workspace, request: Request) -> Response {
             let result = serde_json::from_value::<GotoDefinitionParams>(request.params)
                 .ok()
                 .and_then(|params| definition(workspace, params));
+            Response::new_ok(request.id, result)
+        }
+        HoverRequest::METHOD => {
+            let result = serde_json::from_value::<HoverParams>(request.params).ok().and_then(|params| hover(workspace, params));
             Response::new_ok(request.id, result)
         }
         Completion::METHOD => {
@@ -186,6 +191,15 @@ fn highlights(workspace: &Workspace, params: DocumentHighlightParams) -> Vec<Doc
             Some(DocumentHighlight { range, kind: Some(kind) })
         })
         .collect()
+}
+
+fn hover(workspace: &Workspace, params: HoverParams) -> Option<Hover> {
+    let position = params.text_document_position_params;
+    let path = path_of(&position.text_document.uri)?;
+    let document = workspace.document(&path)?;
+    let offset = document.offset(position.position.line, position.position.character);
+    let value = workspace.hover(&path, offset)?;
+    Some(Hover { contents: HoverContents::Markup(MarkupContent { kind: MarkupKind::Markdown, value }), range: None })
 }
 
 fn completions(workspace: &Workspace, params: CompletionParams) -> Vec<CompletionItem> {
@@ -309,6 +323,12 @@ mod tests {
         let ok = items.as_array().unwrap().iter().find(|i| i["label"] == "ok").expect("ok is suggested");
         assert_eq!(ok["kind"], json!(3));
         assert_eq!(ok["detail"], json!("fn ok(rc: i32) needs { Sys } fails { Problem }"));
+
+        client.sender.send(request(7, "textDocument/hover", json!({
+            "textDocument": { "uri": native }, "position": { "line": 1, "character": 4 } }))).unwrap();
+        let Message::Response(shown) = client.receiver.recv().unwrap() else { panic!("expected a response") };
+        assert_eq!(shown.response_result.unwrap()["contents"], json!({
+            "kind": "markdown", "value": "```blood\nfn ok(rc: i32) needs { Sys } fails { Problem }\n```" }));
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();

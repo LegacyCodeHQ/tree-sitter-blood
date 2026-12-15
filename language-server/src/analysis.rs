@@ -263,19 +263,11 @@ impl Workspace {
 
         if let Some(binding) = local {
             // A value: follow its declared type through each field in the chain.
-            let Some(mut type_name) = binding_type(document, binding)
-                .or_else(|| value_type(document, binding, &declarations))
-                .and_then(|t| base_type_name(&t))
-            else {
+            let Some(mut type_name) = type_of_binding(document, binding, &declarations) else {
                 return vec![];
             };
             for field in rest {
-                let next = declarations
-                    .iter()
-                    .find(|d| d.kind == Kind::Field && d.owner.as_deref() == Some(type_name.as_str()) && d.name == *field)
-                    .and_then(|d| d.value_type.as_deref())
-                    .and_then(base_type_name);
-                match next {
+                match field_type(&declarations, &type_name, field) {
                     Some(t) => type_name = t,
                     None => return vec![],
                 }
@@ -305,6 +297,25 @@ impl Workspace {
             .collect()
     }
 
+    /// What the name at `offset` is, as Markdown: its signature or type in a Blood code block,
+    /// followed by the doc comment above its declaration.
+    pub fn hover(&self, path: &Path, offset: usize) -> Option<String> {
+        let document = self.documents.get(path)?;
+        let node = name_at(document, offset)?;
+        let declarations = self.declarations();
+        let target = self.resolve(&declarations, path, document, node).into_iter().next()?;
+        let home = self.documents.get(&target.path)?;
+        let name = home.tree.root_node().named_descendant_for_byte_range(target.start, target.end)?;
+        let (code, item) = describe(home, name, &declarations)?;
+        let docs = doc_comment(home, item);
+        let mut text = format!("```blood\n{code}\n```");
+        if !docs.is_empty() {
+            text.push_str("\n\n");
+            text.push_str(&docs);
+        }
+        Some(text)
+    }
+
     fn resolve(&self, declarations: &[Declaration], path: &Path, document: &Document, node: Node) -> Vec<Target> {
         let name = strip_raw(document.text_of(node));
 
@@ -318,9 +329,26 @@ impl Workspace {
         }
 
         let segments = qualified_name(document, node);
-        // Member access on a local value, such as `lines.len`, needs the value's type.
-        if segments.len() > 1 && local_root(document, node).is_some() {
-            return vec![];
+        // A member of a local value, such as `vm.heap.objs`, is found through the value's type.
+        if segments.len() > 1 {
+            if let Some(root) = local_root(document, node) {
+                let binding = find_local(document, root, strip_raw(document.text_of(root)));
+                let Some(mut type_name) = binding.and_then(|b| type_of_binding(document, b, declarations)) else {
+                    return vec![];
+                };
+                let (last, middle) = segments[1..].split_last().expect("a member has a name");
+                for field in middle {
+                    match field_type(declarations, &type_name, field) {
+                        Some(next) => type_name = next,
+                        None => return vec![],
+                    }
+                }
+                return declarations
+                    .iter()
+                    .filter(|d| d.owner.as_deref() == Some(type_name.as_str()) && &d.name == last && matches!(d.kind, Kind::Field | Kind::Method))
+                    .map(|d| d.target.clone())
+                    .collect();
+            }
         }
         let (last, prefix) = segments.split_last().expect("a name has a segment");
         let owner = prefix.last();
@@ -680,6 +708,86 @@ fn binding_type(document: &Document, binding: Node) -> Option<String> {
         _ => return None,
     };
     typed.child_by_field_name("type").map(|t| document.text_of(t).to_string())
+}
+
+/// The type name of a local binding, from its declaration or, for an untyped `let`, its value.
+fn type_of_binding(document: &Document, binding: Node, declarations: &[Declaration]) -> Option<String> {
+    binding_type(document, binding)
+        .or_else(|| value_type(document, binding, declarations))
+        .and_then(|t| base_type_name(&t))
+}
+
+/// The type name of `field` in the struct named `type_name`.
+fn field_type(declarations: &[Declaration], type_name: &str, field: &str) -> Option<String> {
+    declarations
+        .iter()
+        .find(|d| d.kind == Kind::Field && d.owner.as_deref() == Some(type_name) && d.name == field)
+        .and_then(|d| d.value_type.as_deref())
+        .and_then(base_type_name)
+}
+
+/// One line of whitespace-collapsed text.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The code a hover shows for the declaration whose name is `name`, and the node that owns any
+/// doc comment.
+fn describe<'a>(document: &'a Document, name: Node<'a>, declarations: &[Declaration]) -> Option<(String, Node<'a>)> {
+    let mut item = name;
+    while matches!(item.parent()?.kind(), "scoped_identifier" | "scoped_type_identifier") {
+        item = item.parent()?;
+    }
+    item = item.parent()?;
+    let text = |n: Node| one_line(document.text_of(n));
+    let code = match item.kind() {
+        "function_declaration" | "function_signature" => signature(document, item),
+        "struct_declaration" | "enum_declaration" | "service_declaration" | "layer_declaration" => {
+            let end = item.child_by_field_name("body").or_else(|| item.child_by_field_name("value")).map_or(item.end_byte(), |b| b.start_byte());
+            let header = one_line(&document.text[item.start_byte()..end]);
+            header.trim_end_matches(&[' ', '='][..]).to_string()
+        }
+        "const_declaration" => {
+            let full = document.text_of(item);
+            if full.contains('\n') {
+                let value = item.child_by_field_name("value")?;
+                format!("{} = …", one_line(&document.text[item.start_byte()..value.start_byte()]).trim_end_matches(&[' ', '='][..]))
+            } else {
+                one_line(full).trim_end_matches(';').to_string()
+            }
+        }
+        "enum_variant" | "field_declaration" | "parameter" | "loop_binding" => text(item),
+        "let_declaration" => {
+            let name_text = strip_raw(document.text_of(name));
+            match type_of_let(document, name, declarations) {
+                Some(t) => format!("let {name_text}: {t}"),
+                None => format!("let {name_text}"),
+            }
+        }
+        _ => return None,
+    };
+    Some((code, item))
+}
+
+/// The written or inferred type of the binding `name` in a `let`.
+fn type_of_let(document: &Document, name: Node, declarations: &[Declaration]) -> Option<String> {
+    binding_type(document, name).or_else(|| value_type(document, name, declarations))
+}
+
+/// The `///` lines directly above `item`, without their markers.
+fn doc_comment(document: &Document, item: Node) -> String {
+    let mut lines = Vec::new();
+    let mut previous = item.prev_sibling();
+    while let Some(node) = previous {
+        if node.kind() != "doc_comment" {
+            break;
+        }
+        let line = document.text_of(node).trim_start_matches("///");
+        lines.push(line.strip_prefix(' ').unwrap_or(line).trim_end().to_string());
+        previous = node.prev_sibling();
+    }
+    lines.reverse();
+    lines.join("\n")
 }
 
 /// The type of an untyped `let` from its value: a struct literal's name, or a function's return
@@ -1108,6 +1216,58 @@ mod tests {
     fn suggests_nothing_for_a_type_outside_the_workspace() {
         let main = "fn f(lines: Vec<str>) {\n    lines.|\n}\n";
         assert!(completions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood").is_empty());
+    }
+
+    /// The hover text for the name at the `|` in `marked_path`.
+    fn hover(files: &[(&str, &str)], marked_path: &str) -> Option<String> {
+        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
+        let offset = entry.1.find('|').expect("a | marks the cursor");
+        entry.1.remove(offset);
+        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
+        workspace(&refs).hover(Path::new(marked_path), offset)
+    }
+
+    #[test]
+    fn hover_shows_a_function_signature_and_its_doc_comment() {
+        let native = "/// Fails when a native call returns a negative code.\nfn ok(rc: i32) needs { Sys } fails { Problem } {\n    if rc < 0 { fail problem(\"failed\") }\n}\n";
+        let main = "fn main() {\n    ok|(fd)?\n}\n";
+        assert_eq!(
+            hover(&[("native.blood", native), ("main.blood", main)], "main.blood").as_deref(),
+            Some("```blood\nfn ok(rc: i32) needs { Sys } fails { Problem }\n```\n\nFails when a native call returns a negative code.")
+        );
+    }
+
+    #[test]
+    fn hover_shows_a_local_or_parameter_type() {
+        let main = "fn f(rc: i32) -> u64 {\n    let width: u64 = 4\n    width| + rc\n}\n";
+        assert_eq!(hover(&[("main.blood", main)], "main.blood").as_deref(), Some("```blood\nlet width: u64\n```"));
+        let main = "fn f(rc: i32) -> u64 {\n    let width: u64 = 4\n    width + rc|\n}\n";
+        assert_eq!(hover(&[("main.blood", main)], "main.blood").as_deref(), Some("```blood\nrc: i32\n```"));
+    }
+
+    #[test]
+    fn hover_shows_a_field_of_a_typed_local() {
+        let main = "fn f(cfg: Config) -> str {\n    cfg.root|\n}\n";
+        assert_eq!(hover(&[("model.blood", MODEL), ("main.blood", main)], "main.blood").as_deref(), Some("```blood\nroot: str\n```"));
+    }
+
+    #[test]
+    fn definition_follows_a_field_of_a_typed_local() {
+        let main = "fn f(mut vm: Vm) {\n    vm.heap.objs|\n}\n";
+        assert_eq!(definitions(&[("model.blood", MODEL), ("main.blood", main)], "main.blood"), ["model.blood:4:objs"]);
+    }
+
+    #[test]
+    fn hover_shows_a_type_and_a_constant() {
+        let model = "/// A failure shown to the user.\nstruct Problem { message: str }\nconst MAX_ROWS: u64 = 10\n";
+        let main = "fn f(p: Problem|) -> u64 { MAX_ROWS }\n";
+        assert_eq!(
+            hover(&[("model.blood", model), ("main.blood", main)], "main.blood").as_deref(),
+            Some("```blood\nstruct Problem\n```\n\nA failure shown to the user.")
+        );
+        let main = "fn f(p: Problem) -> u64 { MAX_ROWS| }\n";
+        assert_eq!(hover(&[("model.blood", model), ("main.blood", main)], "main.blood").as_deref(), Some("```blood\nconst MAX_ROWS: u64 = 10\n```"));
     }
 
     #[test]
