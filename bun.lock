@@ -5,6 +5,13 @@
     "": {
       "name": "blood-tooling",
     },
+    "extensions/zed": {
+      "name": "@legacycodehq/zed-blood",
+      "devDependencies": {
+        "@legacycodehq/tree-sitter-blood": "workspace:*",
+        "tree-sitter": "^0.25.0",
+      },
+    },
     "grammar": {
       "name": "@legacycodehq/tree-sitter-blood",
       "version": "0.0.0",
@@ -26,6 +33,8 @@
   },
   "packages": {
     "@legacycodehq/tree-sitter-blood": ["@legacycodehq/tree-sitter-blood@workspace:grammar"],
+
+    "@legacycodehq/zed-blood": ["@legacycodehq/zed-blood@workspace:extensions/zed"],
 
     "node-addon-api": ["node-addon-api@8.9.2", "", {}, "sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg=="],
 

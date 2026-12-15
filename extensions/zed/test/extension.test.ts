@@ -1,0 +1,60 @@
+import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import Parser from "tree-sitter";
+import Blood from "@legacycodehq/tree-sitter-blood";
+import { zedHighlights } from "../scripts/sync-highlights.ts";
+
+const zed = join(import.meta.dir, "..");
+const repo = join(zed, "../..");
+const language = join(zed, "languages/blood");
+const read = (path: string) => readFileSync(join(zed, path), "utf8");
+
+function pinnedCommit(): string {
+  const commit = /^commit = "([0-9a-f]{40})"$/m.exec(read("extension.toml"))?.[1];
+  if (!commit) throw new Error("extension.toml must pin the grammar to a full commit");
+  return commit;
+}
+
+test("the manifest pins the grammar in grammar/", () => {
+  const manifest = read("extension.toml");
+  expect(manifest).toMatch(/^\[grammars\.blood\]$/m);
+  expect(manifest).toMatch(/^path = "grammar"$/m);
+  pinnedCommit();
+  const config = read("languages/blood/config.toml");
+  expect(config).toMatch(/^grammar = "blood"$/m);
+  expect(config).toMatch(/^path_suffixes = \["blood"\]$/m);
+});
+
+test("the pinned commit has the node types the queries were written against", () => {
+  // Queries compile against the working grammar below; a stale pin would hide a mismatch.
+  const pinned = execFileSync("git", ["show", `${pinnedCommit()}:grammar/src/node-types.json`], { cwd: repo, encoding: "utf8" });
+  const current = readFileSync(join(repo, "grammar/src/node-types.json"), "utf8");
+  expect(pinned).toBe(current);
+});
+
+test("every Zed query compiles against the grammar", () => {
+  for (const file of readdirSync(language).filter(name => name.endsWith(".scm"))) {
+    expect(() => new Parser.Query(Blood as any, readFileSync(join(language, file), "utf8"))).not.toThrow();
+  }
+});
+
+test("the Zed highlights match the grammar's highlights", () => {
+  const source = readFileSync(join(repo, "grammar/queries/highlights.scm"), "utf8");
+  expect(read("languages/blood/highlights.scm")).toBe(zedHighlights(source));
+});
+
+test("the outline lists declarations", () => {
+  const source = [
+    "namespace thorn;",
+    "struct Problem { message: str }",
+    "fn ok(rc: i32) needs { Sys } fails { Problem } {}",
+    'test "pcre invalid backreferences are refused cleanly" {}',
+  ].join("\n");
+  const parser = new Parser();
+  parser.setLanguage(Blood as any);
+  const query = new Parser.Query(Blood as any, read("languages/blood/outline.scm"));
+  const names = query.captures(parser.parse(source).rootNode).filter(c => c.name === "name").map(c => c.node.text);
+  expect(names).toEqual(["thorn", "Problem", "ok", '"pcre invalid backreferences are refused cleanly"']);
+});

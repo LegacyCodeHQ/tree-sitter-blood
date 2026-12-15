@@ -1,0 +1,14 @@
+{
+  "name": "@legacycodehq/zed-blood",
+  "private": true,
+  "description": "Zed extension for Blood",
+  "type": "module",
+  "scripts": {
+    "sync-highlights": "bun scripts/sync-highlights.ts",
+    "test": "bun scripts/sync-highlights.ts --check && bun test"
+  },
+  "devDependencies": {
+    "@legacycodehq/tree-sitter-blood": "workspace:*",
+    "tree-sitter": "^0.25.0"
+  }
+}

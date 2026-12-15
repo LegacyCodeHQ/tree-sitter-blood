@@ -1,0 +1,12 @@
+id = "blood-language-support"
+name = "Blood Language Support"
+version = "0.0.1"
+schema_version = 1
+authors = ["Legacy Code Headquarters (OPC) Private Limited"]
+description = "Language support for Blood, including syntax highlighting, bracket matching, indentation, and symbol outlines."
+repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
+
+[grammars.blood]
+repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
+commit = "10e718be8114c7380025606ac7e77953e1e2fe70"
+path = "grammar"
