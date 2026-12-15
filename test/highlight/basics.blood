@@ -87,3 +87,14 @@ test "pcre invalid backreferences are refused cleanly" {
 //             ^ punctuation.special
 //                   ^ punctuation.special
 }
+
+fn ByteMask.allows(m: ByteMask, b: u8) -> bool {
+// ^ type
+//          ^ function
+    match decoded {
+        std.json.Bad { at, field, .. } => fail problem("invalid plan: $field at byte $at"),
+//      ^ module
+//          ^ module
+//               ^ type
+    }
+}

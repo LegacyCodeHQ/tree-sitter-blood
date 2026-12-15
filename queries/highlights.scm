@@ -237,6 +237,22 @@
   scope: (scoped_identifier
     (identifier) @module))
 
+; In other dotted paths, such as `std.json.Bad { .. }` in a pattern or
+; `fn ByteMask.allows`, the scope is also a namespace or a type, never a value.
+; Blood capitalizes types.
+(scoped_identifier
+  scope: (identifier) @module)
+(scoped_identifier
+  scope: (scoped_identifier
+    (identifier) @module))
+((scoped_identifier
+  scope: (identifier) @type)
+  (#match? @type "^[A-Z]"))
+((scoped_identifier
+  scope: (scoped_identifier
+    name: (identifier) @type))
+  (#match? @type "^[A-Z]"))
+
 ; Comments
 
 (comment) @comment
