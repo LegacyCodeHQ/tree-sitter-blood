@@ -86,3 +86,13 @@ test("the extension downloads every platform the release workflow builds", () =>
   expect(asked).toEqual(built);
   expect(source).toContain('"LegacyCodeHQ/tree-sitter-blood"');
 });
+
+test("the extension downloads the server release matching the server's version", () => {
+  // Pinning the release by tag keeps downloads off releases of the repository's other projects.
+  const cargo = readFileSync(join(repo, "blood-language-server/Cargo.toml"), "utf8");
+  const version = /^version = "([^"]+)"$/m.exec(cargo)?.[1];
+  const source = read("src/lib.rs");
+  expect(source).toContain(`const SERVER_VERSION: &str = "${version}";`);
+  expect(source).toContain('format!("{SERVER}/v{SERVER_VERSION}")');
+  expect(source).not.toContain("latest_github_release");
+});

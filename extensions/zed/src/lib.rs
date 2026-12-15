@@ -1,19 +1,22 @@
 //! Starts the Blood language server for Zed.
 //!
 //! The server comes from the user's PATH when it is installed there, which keeps local
-//! development simple. Otherwise the extension downloads it from the repository's GitHub
-//! releases, built by .github/workflows/blood-language-server-release.yml, and keeps it for later
-//! starts.
+//! development simple. Otherwise the extension downloads the release tagged
+//! `blood-language-server/v<SERVER_VERSION>`, built by
+//! .github/workflows/blood-language-server-release.yml, and keeps it for later starts.
+//! `bun run sync-server-version` keeps SERVER_VERSION equal to the server's Cargo.toml version.
 
 use std::fs;
 
 use zed_extension_api::{
-    self as zed, Architecture, DownloadedFileType, GithubReleaseOptions, LanguageServerId,
+    self as zed, Architecture, DownloadedFileType, LanguageServerId,
     LanguageServerInstallationStatus, Os, Result, Worktree,
 };
 
 const SERVER: &str = "blood-language-server";
 const REPOSITORY: &str = "LegacyCodeHQ/tree-sitter-blood";
+/// The server release to download. Set by `bun run sync-server-version`.
+const SERVER_VERSION: &str = "0.0.1";
 
 #[derive(Default)]
 struct BloodExtension {
@@ -41,18 +44,25 @@ impl BloodExtension {
             }
         }
 
+        let (os, architecture) = zed::current_platform();
+        // Named after the version, without the tag's slash, which would nest folders.
+        let directory = format!("{SERVER}-v{SERVER_VERSION}");
+        let binary = match os {
+            Os::Windows => format!("{directory}/{SERVER}.exe"),
+            _ => format!("{directory}/{SERVER}"),
+        };
+        if fs::metadata(&binary).is_ok_and(|m| m.is_file()) {
+            self.downloaded = Some(binary.clone());
+            return Ok(binary);
+        }
+
         zed::set_language_server_installation_status(id, &LanguageServerInstallationStatus::CheckingForUpdate);
-        // Every release is a preview for now, so pre-releases are included.
-        let release = match zed::latest_github_release(
-            REPOSITORY,
-            GithubReleaseOptions { require_assets: true, pre_release: true },
-        ) {
+        let release = match zed::github_release_by_tag_name(REPOSITORY, &format!("{SERVER}/v{SERVER_VERSION}")) {
             Ok(release) => release,
             // Offline: keep using a server downloaded earlier, if there is one.
             Err(error) => return self.earlier_download().ok_or(error),
         };
 
-        let (os, architecture) = zed::current_platform();
         let target = target(os, architecture)?;
         let (extension, file_type) = match os {
             Os::Windows => ("zip", DownloadedFileType::Zip),
@@ -65,25 +75,15 @@ impl BloodExtension {
             .find(|asset| asset.name == asset_name)
             .ok_or_else(|| format!("release {} has no {asset_name}", release.version))?;
 
-        // The release's tag is `blood-language-server/v<version>`; keep only the version, since a
-        // slash would nest folders.
-        let version = release.version.rsplit('/').next().unwrap_or(&release.version);
-        let directory = format!("{SERVER}-{version}");
-        let binary = match os {
-            Os::Windows => format!("{directory}/{SERVER}.exe"),
-            _ => format!("{directory}/{SERVER}"),
-        };
-        if !fs::metadata(&binary).is_ok_and(|m| m.is_file()) {
-            zed::set_language_server_installation_status(id, &LanguageServerInstallationStatus::Downloading);
-            zed::download_file(&asset.download_url, &directory, file_type)
-                .map_err(|error| format!("downloading {asset_name} failed: {error}"))?;
-            zed::make_file_executable(&binary)?;
-            // Remove servers from older releases.
-            for entry in fs::read_dir(".").into_iter().flatten().flatten() {
-                let name = entry.file_name().to_string_lossy().to_string();
-                if name.starts_with(SERVER) && name != directory {
-                    fs::remove_dir_all(entry.path()).ok();
-                }
+        zed::set_language_server_installation_status(id, &LanguageServerInstallationStatus::Downloading);
+        zed::download_file(&asset.download_url, &directory, file_type)
+            .map_err(|error| format!("downloading {asset_name} failed: {error}"))?;
+        zed::make_file_executable(&binary)?;
+        // Remove servers from other releases.
+        for entry in fs::read_dir(".").into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with(SERVER) && name != directory {
+                fs::remove_dir_all(entry.path()).ok();
             }
         }
         zed::set_language_server_installation_status(id, &LanguageServerInstallationStatus::None);

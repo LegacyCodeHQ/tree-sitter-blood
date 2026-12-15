@@ -6,7 +6,8 @@
   "scripts": {
     "sync-highlights": "bun scripts/sync-highlights.ts",
     "sync-icon-theme": "bun scripts/sync-icon-theme.ts",
-    "test": "bun scripts/sync-highlights.ts --check && bun test ./test"
+    "sync-server-version": "bun scripts/sync-server-version.ts",
+    "test": "bun scripts/sync-highlights.ts --check && bun scripts/sync-server-version.ts --check && bun test ./test"
   },
   "devDependencies": {
     "@legacycodehq/tree-sitter-blood": "workspace:*",

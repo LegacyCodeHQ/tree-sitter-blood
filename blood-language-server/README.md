@@ -48,6 +48,10 @@ builds it for each platform, and then:
   with an archive per platform, named `blood-language-server-<target>.tar.gz`
   (`.zip` on Windows)
 
+The Zed extension downloads the release matching its pinned server version.
+After releasing, run `bun run sync-server-version` in `extensions/zed` and
+release the extension.
+
 ## Development
 
 ```sh

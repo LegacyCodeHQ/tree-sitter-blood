@@ -13,9 +13,11 @@ For `.blood` files, the extension provides:
 ## Language server
 
 The extension starts `blood-language-server` from your PATH when it is
-installed there. Otherwise it downloads the server for your platform from this
-repository's latest GitHub release, pre-releases included, and reuses it until
-a newer release appears.
+installed there. Otherwise it downloads the server for your platform from the
+GitHub release tagged `blood-language-server/v<version>`, where the version is
+`SERVER_VERSION` in `src/lib.rs`, and reuses it afterwards. `bun run
+sync-server-version` sets that version from `blood-language-server/Cargo.toml`,
+and `bun run test` fails when the two differ.
 
 ## File icon
 
