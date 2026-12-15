@@ -1,6 +1,7 @@
 //! A language server for Blood, built on the Tree-sitter grammar.
 
 mod analysis;
+mod semantic;
 
 use std::error::Error;
 use std::path::PathBuf;
@@ -8,14 +9,18 @@ use std::str::FromStr;
 
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification as _};
-use lsp_types::request::{Completion, DocumentHighlightRequest, GotoDefinition, HoverRequest, References, Request as _};
+use lsp_types::request::{
+    Completion, DocumentHighlightRequest, GotoDefinition, HoverRequest, References, Request as _, SemanticTokensFullRequest,
+};
 use lsp_types::{
     CompletionItem, CompletionItemKind, CompletionOptions, CompletionParams, CompletionResponse, DocumentHighlight,
     DocumentHighlightKind, Hover, HoverContents, HoverParams, HoverProviderCapability, MarkupContent, MarkupKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
-    TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
+    SemanticTokens, SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensParams, SemanticTokensResult,
+    SemanticTokensServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 
 use analysis::Workspace;
+use semantic::Highlights;
 
 const HELP: &str = "\
 A language server for Blood.
@@ -57,6 +62,11 @@ pub fn capabilities() -> ServerCapabilities {
         document_highlight_provider: Some(OneOf::Left(true)),
         hover_provider: Some(HoverProviderCapability::Simple(true)),
         completion_provider: Some(CompletionOptions { trigger_characters: Some(vec![".".to_string()]), ..CompletionOptions::default() }),
+        semantic_tokens_provider: Some(SemanticTokensServerCapabilities::SemanticTokensOptions(SemanticTokensOptions {
+            legend: semantic::legend(),
+            full: Some(SemanticTokensFullOptions::Bool(true)),
+            ..SemanticTokensOptions::default()
+        })),
         ..ServerCapabilities::default()
     }
 }
@@ -67,6 +77,7 @@ pub fn serve(connection: Connection) -> Result<(), Box<dyn Error + Sync + Send>>
     let params: InitializeParams = serde_json::from_value(connection.initialize(capabilities)?)?;
 
     let mut workspace = Workspace::new();
+    let colors = Highlights::new();
     for root in workspace_roots(&params) {
         workspace.load_dir(&root);
         // Editors show a server's stderr in their language server logs.
@@ -79,7 +90,7 @@ pub fn serve(connection: Connection) -> Result<(), Box<dyn Error + Sync + Send>>
                 if connection.handle_shutdown(&request)? {
                     return Ok(());
                 }
-                let response = handle_request(&workspace, request);
+                let response = handle_request(&workspace, &colors, request);
                 connection.sender.send(Message::Response(response))?;
             }
             Message::Notification(notification) => handle_notification(&mut workspace, notification),
@@ -111,8 +122,15 @@ fn uri_of(path: &std::path::Path) -> Option<Uri> {
     Uri::from_str(url::Url::from_file_path(path).ok()?.as_str()).ok()
 }
 
-fn handle_request(workspace: &Workspace, request: Request) -> Response {
+fn handle_request(workspace: &Workspace, colors: &Highlights, request: Request) -> Response {
     match request.method.as_str() {
+        SemanticTokensFullRequest::METHOD => {
+            let result = serde_json::from_value::<SemanticTokensParams>(request.params).ok().and_then(|params| {
+                let document = workspace.document(&path_of(&params.text_document.uri)?)?;
+                Some(SemanticTokensResult::Tokens(SemanticTokens { result_id: None, data: colors.tokens(document) }))
+            });
+            Response::new_ok(request.id, result)
+        }
         GotoDefinition::METHOD => {
             let result = serde_json::from_value::<GotoDefinitionParams>(request.params)
                 .ok()
@@ -307,7 +325,10 @@ mod tests {
 
         client.sender.send(request(1, "initialize", json!({ "capabilities": {} }))).unwrap();
         let Message::Response(init) = client.receiver.recv().unwrap() else { panic!("expected a response") };
-        assert_eq!(init.response_result.unwrap()["capabilities"]["definitionProvider"], json!(true));
+        let init = init.response_result.unwrap();
+        assert_eq!(init["capabilities"]["definitionProvider"], json!(true));
+        assert_eq!(init["capabilities"]["semanticTokensProvider"]["full"], json!(true));
+        assert_eq!(init["capabilities"]["semanticTokensProvider"]["legend"]["tokenTypes"][0], json!("keyword"));
         client.sender.send(notify("initialized", json!({}))).unwrap();
 
         let native = "file:///work/native.blood";
@@ -354,6 +375,13 @@ mod tests {
         let Message::Response(shown) = client.receiver.recv().unwrap() else { panic!("expected a response") };
         assert_eq!(shown.response_result.unwrap()["contents"], json!({
             "kind": "markdown", "value": "```blood\nfn ok(rc: i32) needs { Sys } fails { Problem };\n```" }));
+
+        client.sender.send(request(8, "textDocument/semanticTokens/full", json!({
+            "textDocument": { "uri": native } }))).unwrap();
+        let Message::Response(colors) = client.receiver.recv().unwrap() else { panic!("expected a response") };
+        let data = colors.response_result.unwrap()["data"].clone();
+        // `namespace` at line 0, column 0, 9 long, type 0 (keyword), no modifiers; then `thorn`.
+        assert_eq!(data.as_array().unwrap()[..5], json!([0, 0, 9, 0, 0]).as_array().unwrap()[..]);
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();
