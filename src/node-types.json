@@ -1791,6 +1791,10 @@
           {
             "type": "unit_type",
             "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
           }
         ]
       }
@@ -2211,6 +2215,10 @@
           },
           {
             "type": "unit_type",
+            "named": true
+          },
+          {
+            "type": "view_type",
             "named": true
           }
         ]
@@ -3065,6 +3073,10 @@
           {
             "type": "unit_type",
             "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
           }
         ]
       }
@@ -3417,6 +3429,10 @@
           {
             "type": "unit_type",
             "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
           }
         ]
       },
@@ -3699,6 +3715,10 @@
           {
             "type": "unit_type",
             "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
           }
         ]
       }
@@ -3772,6 +3792,10 @@
           },
           {
             "type": "unit_type",
+            "named": true
+          },
+          {
+            "type": "view_type",
             "named": true
           }
         ]
@@ -4930,6 +4954,10 @@
           {
             "type": "unit_type",
             "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
           }
         ]
       },
@@ -5633,6 +5661,10 @@
           },
           {
             "type": "unit_type",
+            "named": true
+          },
+          {
+            "type": "view_type",
             "named": true
           }
         ]
@@ -7119,6 +7151,10 @@
           },
           {
             "type": "unit_type",
+            "named": true
+          },
+          {
+            "type": "view_type",
             "named": true
           }
         ]
@@ -9066,6 +9102,10 @@
         {
           "type": "unit_type",
           "named": true
+        },
+        {
+          "type": "view_type",
+          "named": true
         }
       ]
     }
@@ -9108,6 +9148,10 @@
         },
         {
           "type": "unit_type",
+          "named": true
+        },
+        {
+          "type": "view_type",
           "named": true
         }
       ]
@@ -9290,6 +9334,50 @@
     "type": "unit_type",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "view_type",
+    "named": true,
+    "fields": {
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "generic_type",
+            "named": true
+          },
+          {
+            "type": "scoped_type_identifier",
+            "named": true
+          },
+          {
+            "type": "slice_type",
+            "named": true
+          },
+          {
+            "type": "tuple_type",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "unit_type",
+            "named": true
+          },
+          {
+            "type": "view_type",
+            "named": true
+          }
+        ]
+      }
+    }
   },
   {
     "type": "while_expression",
@@ -9818,6 +9906,10 @@
   {
     "type": "type_identifier",
     "named": true
+  },
+  {
+    "type": "view",
+    "named": false
   },
   {
     "type": "visibility_modifier",

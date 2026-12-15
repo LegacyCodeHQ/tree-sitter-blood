@@ -745,7 +745,12 @@ export default grammar({
       $.slice_type,
       $.tuple_type,
       $.unit_type,
+      $.view_type,
     ),
+
+    // `view str` borrows a value without owning it. Used once as a type in
+    // the sources; `view` is otherwise a common variable name.
+    view_type: $ => seq("view", field("type", $._type)),
 
     // `(Slot, bool)`. The sources have two to five elements and no
     // one-element tuples.
