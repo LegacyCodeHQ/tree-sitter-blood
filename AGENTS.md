@@ -4,7 +4,7 @@ This repository holds Blood language tooling, one project per folder:
 
 - `tree-sitter-blood/`: the Tree-sitter grammar, published to npm as
   `@legacycodehq/tree-sitter-blood`. Run its commands from there.
-- `language-server/`: the Rust language server.
+- `blood-language-server/`: the Rust language server.
 - `extensions/zed/` and `extensions/zed-icon-theme/`: the Zed extensions.
 
 ## Before adding syntax

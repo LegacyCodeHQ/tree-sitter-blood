@@ -10,7 +10,7 @@ Editor tooling for the [Blood programming language](https://github.com/anomalyco
 - [`extensions/zed/`](extensions/zed): the Zed extension for Blood.
 - [`extensions/zed-icon-theme/`](extensions/zed-icon-theme): a Zed icon theme with
   the Blood file icon.
-- [`language-server/`](language-server): the language server.
+- [`blood-language-server/`](blood-language-server): the language server.
 
 ## Development
 

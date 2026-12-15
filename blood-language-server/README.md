@@ -29,7 +29,7 @@ workspace and do not resolve.
 ## Releases
 
 This is a preview, versioned `0.0.x`. Pushing a tag such as
-`language-server-v0.0.1`, matching the version in `Cargo.toml`, builds the
+`blood-language-server/v0.0.1`, matching the version in `Cargo.toml`, builds the
 server for macOS, Linux and Windows and publishes the archives as a GitHub
 pre-release named `blood-language-server-<target>.tar.gz` (`.zip` on Windows).
 

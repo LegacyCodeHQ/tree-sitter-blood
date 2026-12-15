@@ -1,10 +1,10 @@
-name: Language server release
+name: blood-language-server release
 
-# Push a tag such as `language-server-v0.0.1` to build the server for each platform and publish
+# Push a tag such as `blood-language-server/v0.0.1` to build the server for each platform and publish
 # the archives as a GitHub pre-release. The Zed extension downloads them by these names.
 on:
   push:
-    tags: ['language-server-v*']
+    tags: ['blood-language-server/v*']
 
 permissions:
   contents: write
@@ -26,8 +26,8 @@ jobs:
       - name: Check the tag matches the crate version
         shell: bash
         run: |
-          version=$(grep -m1 '^version = ' language-server/Cargo.toml | cut -d '"' -f2)
-          test "${GITHUB_REF_NAME}" = "language-server-v${version}" \
+          version=$(grep -m1 '^version = ' blood-language-server/Cargo.toml | cut -d '"' -f2)
+          test "${GITHUB_REF_NAME}" = "blood-language-server/v${version}" \
             || { echo "tag ${GITHUB_REF_NAME} does not match version ${version}"; exit 1; }
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked -p blood-language-server --target ${{ matrix.target }}
@@ -63,5 +63,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --prerelease \
-            --title "Blood language server ${GITHUB_REF_NAME#language-server-v} (preview)" \
+            --title "blood-language-server ${GITHUB_REF_NAME#blood-language-server/v} (preview)" \
             --notes "A preview of the Blood language server. Blood's compiler is not public yet, so the server works from the Tree-sitter grammar alone."

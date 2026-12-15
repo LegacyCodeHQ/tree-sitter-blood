@@ -2,7 +2,7 @@
 //!
 //! The server comes from the user's PATH when it is installed there, which keeps local
 //! development simple. Otherwise the extension downloads it from the repository's GitHub
-//! releases, built by .github/workflows/language-server-release.yml, and keeps it for later
+//! releases, built by .github/workflows/blood-language-server-release.yml, and keeps it for later
 //! starts.
 
 use std::fs;
@@ -65,7 +65,10 @@ impl BloodExtension {
             .find(|asset| asset.name == asset_name)
             .ok_or_else(|| format!("release {} has no {asset_name}", release.version))?;
 
-        let directory = format!("{SERVER}-{}", release.version);
+        // The release's tag is `blood-language-server/v<version>`; keep only the version, since a
+        // slash would nest folders.
+        let version = release.version.rsplit('/').next().unwrap_or(&release.version);
+        let directory = format!("{SERVER}-{version}");
         let binary = match os {
             Os::Windows => format!("{directory}/{SERVER}.exe"),
             _ => format!("{directory}/{SERVER}"),

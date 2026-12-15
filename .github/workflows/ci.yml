@@ -30,7 +30,7 @@ jobs:
       - run: go test ./...
       - run: cargo test -p tree-sitter-blood
 
-  language-server:
+  blood-language-server:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

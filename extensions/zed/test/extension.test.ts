@@ -78,7 +78,7 @@ test("the outline lists declarations", () => {
 
 test("the extension downloads every platform the release workflow builds", () => {
   // The workflow names archives blood-language-server-<target>; the extension must ask for the same.
-  const workflow = readFileSync(join(repo, ".github/workflows/language-server-release.yml"), "utf8");
+  const workflow = readFileSync(join(repo, ".github/workflows/blood-language-server-release.yml"), "utf8");
   const built = [...workflow.matchAll(/target: ([a-z0-9_-]+) \}/g)].map(m => m[1]).sort();
   const source = read("src/lib.rs");
   const asked = [...source.matchAll(/=> "([a-z0-9_]+-[a-z0-9_-]+)",/g)].map(m => m[1]).sort();
