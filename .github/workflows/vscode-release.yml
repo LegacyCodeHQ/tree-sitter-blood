@@ -24,14 +24,7 @@ jobs:
         working-directory: extensions/vscode
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.4.4'
-      - run: bun ci
-        working-directory: .
+      - uses: ./.github/actions/setup-node-bun
       - name: Check the tag matches the extension version
         id: version
         shell: bash
