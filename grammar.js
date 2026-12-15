@@ -194,7 +194,9 @@ export default grammar({
     // How the argument is passed. Call sites repeat it: `f(mut vm, x)`.
     parameter_mode: _ => choice("mut", "move"),
 
-    // Statements end at a newline or an optional `;`.
+    // Statements end at a newline or an optional `;`. A block is also an
+    // expression: `{ … }` alone limits where its variables live, and
+    // `let _ = { a; b }` takes the last expression's value.
     block: $ => seq("{", repeat(seq($._statement, optional(";"))), "}"),
 
     _statement: $ => choice($.let_declaration, $.defer_statement, $.expression_statement),
@@ -227,6 +229,7 @@ export default grammar({
       $.match_expression,
       $.try_expression,
       $.provide_expression,
+      $.block,
     )),
 
     // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
@@ -291,7 +294,7 @@ export default grammar({
     match_arm: $ => seq(
       field("pattern", $._pattern),
       "=>",
-      field("value", choice($._expression, $.block)),
+      field("value", $._expression),
       optional(","),
     ),
 
@@ -500,6 +503,7 @@ export default grammar({
       $.call_expression,
       $.propagate_expression,
       $.closure_expression,
+      $.block,
       $.if_expression,
       $.while_expression,
       $.for_expression,
