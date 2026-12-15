@@ -7,13 +7,22 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
+// A name in type position. Blood writes types and values alike, so the type is
+// told apart only by where the name appears.
+const typeIdentifier = $ => alias($.identifier, $.type_identifier);
+
 export default grammar({
   name: "blood",
 
   extras: $ => [/\s/, $.comment, $.doc_comment],
 
   rules: {
-    source_file: $ => optional($.namespace_declaration),
+    source_file: $ => seq(
+      optional($.namespace_declaration),
+      repeat($._declaration),
+    ),
+
+    _declaration: $ => $.struct_declaration,
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
@@ -28,6 +37,44 @@ export default grammar({
       field("scope", choice($.identifier, $.scoped_identifier)),
       ".",
       field("name", $.identifier),
+    ),
+
+    // `priv` hides a declaration or field from other packages; it stays
+    // visible to every file in its own package.
+    visibility_modifier: _ => "priv",
+
+    // A `copy` struct is copied freely; other structs are moved.
+    struct_declaration: $ => seq(
+      optional($.visibility_modifier),
+      optional("copy"),
+      "struct",
+      field("name", $._type_name),
+      field("body", $.field_declaration_list),
+    ),
+
+    // Fields are separated by commas or by newlines, so commas are optional.
+    field_declaration_list: $ => seq(
+      "{",
+      repeat(seq($.field_declaration, optional(","))),
+      "}",
+    ),
+
+    field_declaration: $ => seq(
+      optional($.visibility_modifier),
+      field("name", $.identifier),
+      ":",
+      field("type", $._type),
+    ),
+
+    _type: $ => $._type_name,
+
+    // `Problem` or a qualified name such as `std.bytes.Bytes`.
+    _type_name: $ => choice(typeIdentifier($), $.scoped_type_identifier),
+
+    scoped_type_identifier: $ => seq(
+      field("scope", choice($.identifier, $.scoped_identifier)),
+      ".",
+      field("name", typeIdentifier($)),
     ),
 
     identifier: _ => /[A-Za-z_][A-Za-z0-9_]*/,

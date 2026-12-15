@@ -1,0 +1,169 @@
+================================================================================
+Struct
+================================================================================
+
+struct Problem { message: str }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Struct after a namespace
+================================================================================
+
+namespace thorn;
+
+struct Problem { message: str }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (namespace_declaration
+    name: (identifier))
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Empty copy struct
+================================================================================
+
+copy struct MatchLimitExceeded {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list)))
+
+================================================================================
+Private copy struct with comma-separated fields
+================================================================================
+
+priv copy struct LanePair { nw: u64, w: u64 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    (visibility_modifier)
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Fields on separate lines without commas
+================================================================================
+
+struct DeflateBitWriter {
+    out: std.bytes.Bytes
+    bit_buf: u64
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (scoped_type_identifier
+          scope: (scoped_identifier
+            scope: (identifier)
+            name: (identifier))
+          name: (type_identifier)))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Private fields with trailing commas
+================================================================================
+
+struct Pike {
+    priv prog: PikeProg,
+    priv alphabet: Alphabet,
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        (visibility_modifier)
+        name: (identifier)
+        type: (type_identifier))
+      (field_declaration
+        (visibility_modifier)
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Struct with a qualified name
+================================================================================
+
+namespace regex.ucd;
+
+copy struct regex.ucd.Fold { plain: u64, folded: u64 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (namespace_declaration
+    name: (scoped_identifier
+      scope: (identifier)
+      name: (identifier)))
+  (struct_declaration
+    name: (scoped_type_identifier
+      scope: (scoped_identifier
+        scope: (identifier)
+        name: (identifier))
+      name: (type_identifier))
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier))
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
+
+================================================================================
+Comments between fields
+================================================================================
+
+/// One `CaseFolding.txt` simple mapping.
+struct Pair {
+    // the plain letter
+    plain: u64
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (doc_comment)
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (comment)
+      (field_declaration
+        name: (identifier)
+        type: (type_identifier)))))
