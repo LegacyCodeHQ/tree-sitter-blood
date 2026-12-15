@@ -70,6 +70,29 @@ export default grammar({
       $.struct_declaration,
       $.function_declaration,
       $.test_declaration,
+      $.service_declaration,
+    ),
+
+    // `service ps.Host { fn call(…) -> ps.Return; }` declares the operations
+    // a layer implements. An `extern service` binds each one to a C symbol:
+    // `fn status(row: [u8]) = "thorn_status";`. One is also `shareable`.
+    service_declaration: $ => seq(
+      optional("shareable"),
+      optional("extern"),
+      "service",
+      field("name", $._type_name),
+      field("body", $.service_body),
+    ),
+
+    service_body: $ => seq("{", repeat($.function_signature), "}"),
+
+    function_signature: $ => seq(
+      "fn",
+      field("name", $.identifier),
+      field("parameters", $.parameters),
+      optional(seq("->", field("return_type", $._type))),
+      optional(seq("=", field("symbol", $.string_literal))),
+      ";",
     ),
 
     // `const KIND_ORDINARY: u8 = 0u8`, always typed and always at the top
