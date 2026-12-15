@@ -116,7 +116,12 @@ export default grammar({
     // a following line `-1i32` is a new statement, as in Rust.
     expression_statement: $ => choice($._expression, $._expression_ending_with_block),
 
-    _expression_ending_with_block: $ => prec(PREC.block_statement, choice($.if_expression)),
+    _expression_ending_with_block: $ => prec(PREC.block_statement, choice(
+      $.if_expression,
+      $.while_expression,
+      $.for_expression,
+      $.loop_expression,
+    )),
 
     // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
     if_expression: $ => prec.right(seq(
@@ -127,6 +132,46 @@ export default grammar({
     )),
 
     else_clause: $ => seq("else", choice($.block, $.if_expression)),
+
+    while_expression: $ => seq(
+      "while",
+      field("condition", $._expression),
+      field("body", $.block),
+    ),
+
+    // `for i: u64 in 0..n` or `for d in move decls`.
+    for_expression: $ => seq(
+      "for",
+      field("pattern", $.identifier),
+      optional(seq(":", field("type", $._type))),
+      "in",
+      optional(alias("move", $.parameter_mode)),
+      field("value", $._expression),
+      field("body", $.block),
+    ),
+
+    // `loop { … }`, or with state: `loop (k: u64 = i) { … }`, where
+    // `recur(k - 1)` starts the next iteration and `break k` gives the value.
+    loop_expression: $ => seq(
+      "loop",
+      optional(field("bindings", $.loop_bindings)),
+      field("body", $.block),
+    ),
+
+    loop_bindings: $ => seq("(", sep1($.loop_binding, ","), ")"),
+
+    loop_binding: $ => seq(
+      field("name", $.identifier),
+      ":",
+      field("type", $._type),
+      "=",
+      field("value", $._expression),
+    ),
+
+    // Expressions, because match arms use them: `.None => break`.
+    break_expression: $ => prec.right(seq("break", optional($._expression))),
+
+    continue_expression: _ => "continue",
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
@@ -215,6 +260,11 @@ export default grammar({
       $.call_expression,
       $.propagate_expression,
       $.if_expression,
+      $.while_expression,
+      $.for_expression,
+      $.loop_expression,
+      $.break_expression,
+      $.continue_expression,
     ),
 
     // `f(x)`, `nodes.len()`, and `Vec.new<Slot>()`: type arguments follow

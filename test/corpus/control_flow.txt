@@ -228,3 +228,285 @@ fn hex_value(b: u8) -> i32 {
       (expression_statement
         (unary_expression
           operand: (integer_literal))))))
+
+================================================================================
+While loop
+================================================================================
+
+fn bi_web_find_byte(s: str, b: u8, from: u64) -> i64 {
+    let i: u64 = from
+    while i < s.len {
+        if s.byte(i) == b { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (type_identifier)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (identifier))
+      (expression_statement
+        (while_expression
+          condition: (binary_expression
+            left: (identifier)
+            right: (member_expression
+              value: (identifier)
+              member: (identifier)))
+          body: (block
+            (expression_statement
+              (if_expression
+                condition: (binary_expression
+                  left: (call_expression
+                    function: (member_expression
+                      value: (identifier)
+                      member: (identifier))
+                    arguments: (arguments
+                      (identifier)))
+                  right: (identifier))
+                consequence: (block
+                  (expression_statement
+                    (return_expression
+                      (call_expression
+                        function: (member_expression
+                          value: (identifier)
+                          member: (identifier))
+                        arguments: (arguments)))))))
+            (expression_statement
+              (assignment_expression
+                left: (identifier)
+                right: (binary_expression
+                  left: (identifier)
+                  right: (integer_literal)))))))
+      (expression_statement
+        (unary_expression
+          operand: (integer_literal))))))
+
+================================================================================
+For loops
+================================================================================
+
+fn f() {
+    for j in 0..a.len { if a.byte(j) >= 128 { return false } }
+    for attempt: u64 in 0..64u64 {
+        continue
+    }
+    for d in move decls {
+        p.arena.var_decls.push(d)
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (for_expression
+          pattern: (identifier)
+          value: (range_expression
+            start: (integer_literal)
+            end: (member_expression
+              value: (identifier)
+              member: (identifier)))
+          body: (block
+            (expression_statement
+              (if_expression
+                condition: (binary_expression
+                  left: (call_expression
+                    function: (member_expression
+                      value: (identifier)
+                      member: (identifier))
+                    arguments: (arguments
+                      (identifier)))
+                  right: (integer_literal))
+                consequence: (block
+                  (expression_statement
+                    (return_expression
+                      (boolean_literal)))))))))
+      (expression_statement
+        (for_expression
+          pattern: (identifier)
+          type: (type_identifier)
+          value: (range_expression
+            start: (integer_literal)
+            end: (integer_literal))
+          body: (block
+            (expression_statement
+              (continue_expression)))))
+      (expression_statement
+        (for_expression
+          pattern: (identifier)
+          (parameter_mode)
+          value: (identifier)
+          body: (block
+            (expression_statement
+              (call_expression
+                function: (member_expression
+                  value: (member_expression
+                    value: (member_expression
+                      value: (identifier)
+                      member: (identifier))
+                    member: (identifier))
+                  member: (identifier))
+                arguments: (arguments
+                  (identifier))))))))))
+
+================================================================================
+Loop with break
+================================================================================
+
+fn f() {
+    loop {
+        if !vm_check_limits(mut vm, 0u64) { return SLOT_UNDEF }
+        if std.sys.Clock.now() >= target_ns { break }
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          body: (block
+            (expression_statement
+              (if_expression
+                condition: (unary_expression
+                  operand: (call_expression
+                    function: (identifier)
+                    arguments: (arguments
+                      (mode_argument
+                        (parameter_mode)
+                        value: (identifier))
+                      (integer_literal))))
+                consequence: (block
+                  (expression_statement
+                    (return_expression
+                      (identifier))))))
+            (expression_statement
+              (if_expression
+                condition: (binary_expression
+                  left: (call_expression
+                    function: (member_expression
+                      value: (member_expression
+                        value: (member_expression
+                          value: (identifier)
+                          member: (identifier))
+                        member: (identifier))
+                      member: (identifier))
+                    arguments: (arguments))
+                  right: (identifier))
+                consequence: (block
+                  (expression_statement
+                    (break_expression)))))))))))
+
+================================================================================
+Loop with state, recur and a break value
+================================================================================
+
+fn f() {
+    let j: u64 = loop (k: u64 = i) {
+        if k == 0 {
+            break k
+        } else if list.get(k - 1).lo <= x.lo {
+            break k
+        } else {
+            list.set(k, list.get(k - 1));
+            recur(k - 1)
+        }
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (loop_expression
+          bindings: (loop_bindings
+            (loop_binding
+              name: (identifier)
+              type: (type_identifier)
+              value: (identifier)))
+          body: (block
+            (expression_statement
+              (if_expression
+                condition: (binary_expression
+                  left: (identifier)
+                  right: (integer_literal))
+                consequence: (block
+                  (expression_statement
+                    (break_expression
+                      (identifier))))
+                alternative: (else_clause
+                  (if_expression
+                    condition: (binary_expression
+                      left: (member_expression
+                        value: (call_expression
+                          function: (member_expression
+                            value: (identifier)
+                            member: (identifier))
+                          arguments: (arguments
+                            (binary_expression
+                              left: (identifier)
+                              right: (integer_literal))))
+                        member: (identifier))
+                      right: (member_expression
+                        value: (identifier)
+                        member: (identifier)))
+                    consequence: (block
+                      (expression_statement
+                        (break_expression
+                          (identifier))))
+                    alternative: (else_clause
+                      (block
+                        (expression_statement
+                          (call_expression
+                            function: (member_expression
+                              value: (identifier)
+                              member: (identifier))
+                            arguments: (arguments
+                              (identifier)
+                              (call_expression
+                                function: (member_expression
+                                  value: (identifier)
+                                  member: (identifier))
+                                arguments: (arguments
+                                  (binary_expression
+                                    left: (identifier)
+                                    right: (integer_literal)))))))
+                        (expression_statement
+                          (call_expression
+                            function: (identifier)
+                            arguments: (arguments
+                              (binary_expression
+                                left: (identifier)
+                                right: (integer_literal)))))))))))))))))
