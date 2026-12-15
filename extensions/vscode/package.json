@@ -48,7 +48,7 @@
   },
   "scripts": {
     "build": "bun build src/extension.ts --target=node --format=cjs --minify --external vscode --outfile dist/extension.js",
-    "package": "bun run build && vsce package --no-dependencies",
+    "package": "bun run build && mkdir -p build && vsce package --no-dependencies --out build/",
     "typecheck": "tsc --noEmit",
     "test": "bun run typecheck && bun test ./test"
   },
