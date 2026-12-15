@@ -54,3 +54,6 @@ zig-out/
 # Local environment files
 .env
 .env.*
+
+# Blood sources for scripts/coverage.ts
+.sources/

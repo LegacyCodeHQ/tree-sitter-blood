@@ -49,7 +49,8 @@
     "check:generated": "tree-sitter generate && git diff --exit-code -- src",
     "generate": "tree-sitter generate",
     "install": "node-gyp-build",
-    "test": "tree-sitter test && node --test bindings/node/binding_test.js"
+    "test": "tree-sitter test && node --test bindings/node/binding_test.js",
+    "coverage": "bun scripts/coverage.ts"
   },
   "packageManager": "bun@1.4.4"
 }

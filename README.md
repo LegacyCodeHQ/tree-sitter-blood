@@ -27,6 +27,11 @@ bun run generate
 bun run test
 ```
 
+`bun run coverage` parses every `.blood` file in the target sources. It reports
+how many parse without errors and what share of their code the grammar
+recognizes. Add `--files` to list each file. The sources are cloned into
+`.sources/`.
+
 The Rust and Go bindings are tested with `cargo test` and `go test ./...`.
 See [AGENTS.md](AGENTS.md) before changing the grammar.
 
