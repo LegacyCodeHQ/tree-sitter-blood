@@ -65,7 +65,25 @@ export default grammar({
       repeat($._declaration),
     ),
 
-    _declaration: $ => choice($.struct_declaration, $.function_declaration, $.test_declaration),
+    _declaration: $ => choice(
+      $.const_declaration,
+      $.struct_declaration,
+      $.function_declaration,
+      $.test_declaration,
+    ),
+
+    // `const KIND_ORDINARY: u8 = 0u8`, always typed and always at the top
+    // level. An optional `;` ends it.
+    const_declaration: $ => seq(
+      optional($.visibility_modifier),
+      "const",
+      field("name", $.identifier),
+      ":",
+      field("type", $._type),
+      "=",
+      field("value", $._expression),
+      optional(";"),
+    ),
 
     // `test "name" { … }`. One fuzz test takes a parameter: `(seed: u64)`.
     test_declaration: $ => seq(
