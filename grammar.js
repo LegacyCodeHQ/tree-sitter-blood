@@ -625,11 +625,13 @@ export default grammar({
     )),
 
     // `[]`, `["a", "b"]` with an optional trailing comma, or `[0u16; 128]`:
-    // a value repeated a fixed number of times.
+    // a value repeated a fixed number of times. Elements may also be
+    // separated by newlines, as in one manifest; an operator still continues
+    // an element, so `[a -b]` is one element.
     list_expression: $ => seq(
       "[",
       optional(choice(
-        seq(sep1($._expression, ","), optional(",")),
+        repeat1(seq($._expression, optional(","))),
         seq(field("value", $._expression), ";", field("length", $._expression)),
       )),
       "]",
