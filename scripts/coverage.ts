@@ -50,8 +50,11 @@ function bloodFiles(dir: string): string[] {
 
 const NODE = /\((ERROR|MISSING|[A-Za-z_][\w]*)[^[(]*\[(\d+), (\d+)\] - \[(\d+), (\d+)\]/g;
 
-// Marks each byte with the innermost node that covers it, then counts the non-whitespace bytes
-// whose innermost node is an ERROR. Text the parser skipped belongs to the ERROR around it.
+// Counts the non-whitespace bytes inside ERROR nodes. Error recovery builds partial nodes there,
+// such as one dotted name spanning a whole file, so only comments inside an ERROR count as
+// recognized: they are lexed the same way wherever they appear.
+const EXTRAS = new Set(["comment", "doc_comment"]);
+
 function measure(path: string) {
   const bytes = readFileSync(path);
   const lineStarts = [0];
@@ -62,10 +65,13 @@ function measure(path: string) {
   const output = run([join(root, "node_modules/.bin/tree-sitter"), "parse", path]).out;
   const tree = output.split("\n").filter(line => /^[\s(]/.test(line)).join("\n");
   const inError = new Uint8Array(bytes.length);
-  let missing = 0;
-  for (const [, type, r1, c1, r2, c2] of tree.matchAll(NODE)) {
-    if (type === "MISSING") missing++;
-    inError.fill(type === "ERROR" ? 1 : 0, offset(r1, c1), offset(r2, c2));
+  const nodes = [...tree.matchAll(NODE)];
+  const missing = nodes.filter(([, type]) => type === "MISSING").length;
+  for (const [, type, r1, c1, r2, c2] of nodes) {
+    if (type === "ERROR") inError.fill(1, offset(r1, c1), offset(r2, c2));
+  }
+  for (const [, type, r1, c1, r2, c2] of nodes) {
+    if (EXTRAS.has(type)) inError.fill(0, offset(r1, c1), offset(r2, c2));
   }
 
   let code = 0;
