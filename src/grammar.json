@@ -962,6 +962,10 @@
           {
             "type": "SYMBOL",
             "name": "try_expression"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "provide_expression"
           }
         ]
       }
@@ -1429,6 +1433,31 @@
           "content": {
             "type": "SYMBOL",
             "name": "match_block"
+          }
+        }
+      ]
+    },
+    "provide_expression": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "provide"
+        },
+        {
+          "type": "FIELD",
+          "name": "layers",
+          "content": {
+            "type": "SYMBOL",
+            "name": "layer_list"
+          }
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "block"
           }
         }
       ]
@@ -2273,6 +2302,10 @@
         {
           "type": "SYMBOL",
           "name": "try_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "provide_expression"
         },
         {
           "type": "SYMBOL",

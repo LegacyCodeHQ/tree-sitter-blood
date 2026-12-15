@@ -47,3 +47,27 @@ layer Machine = { std.sys.Host, Sys, casket.Native, casket.CopySys }
 --------------------------------------------------------------------------------
 
 (source_file (layer_declaration name: (type_identifier) value: (layer_list (scoped_type_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (type_identifier)) (type_identifier) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (identifier) name: (type_identifier)))))
+
+================================================================================
+Provide
+================================================================================
+
+fn main() -> u8 {
+    provide { ps.NoHost, ps.InternalSecrets, ps.NoCodeStore, PsHostAbi, ps.CAbiOs, std.sys.Host } { cli_dispatch() }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) return_type: (type_identifier) body: (block (expression_statement (provide_expression layers: (layer_list (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (type_identifier) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (type_identifier))) body: (block (expression_statement (call_expression function: (identifier) arguments: (arguments)))))))))
+
+================================================================================
+Provide as a value
+================================================================================
+
+fn f() {
+    let code: i32 = provide { ps.NoHost, ps.InternalSecrets, ps.NoCodeStore, PsHostAbi, ps.CAbiOs, std.sys.SystemClock, std.sys.SystemTime } { abi_register_namespace(mut held, name, keys_cb, resolve_cb, call_cb, user_data) }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) type: (type_identifier) value: (provide_expression layers: (layer_list (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (type_identifier) (scoped_type_identifier scope: (identifier) name: (type_identifier)) (scoped_type_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (type_identifier)) (scoped_type_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (type_identifier))) body: (block (expression_statement (call_expression function: (identifier) arguments: (arguments (mode_argument (parameter_mode) value: (identifier)) (identifier) (identifier) (identifier) (identifier) (identifier))))))))))

@@ -209,6 +209,7 @@ export default grammar({
       $.loop_expression,
       $.match_expression,
       $.try_expression,
+      $.provide_expression,
     )),
 
     // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
@@ -287,6 +288,14 @@ export default grammar({
     ),
 
     catch_clause: $ => seq("catch", field("body", $.match_block)),
+
+    // `provide { ps.NoHost, std.sys.Host } { cli_dispatch() }` runs the block
+    // with those layers handling the services it needs.
+    provide_expression: $ => seq(
+      "provide",
+      field("layers", $.layer_list),
+      field("body", $.block),
+    ),
 
     // `fail problem("…")` fails with an error from the function's `fails`
     // list.
@@ -446,6 +455,7 @@ export default grammar({
       $.return_expression,
       $.assert_expression,
       $.try_expression,
+      $.provide_expression,
       $.fail_expression,
       $.call_expression,
       $.propagate_expression,
