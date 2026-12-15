@@ -198,14 +198,16 @@ export default grammar({
 
     _statement: $ => choice($.let_declaration, $.expression_statement),
 
-    // `let x: T = e` or `let x = e`. Locals are mutable; there is no
-    // `let mut`. Destructuring patterns come later.
+    // `let x: T = e`, `let (a, b): (T, U) = e` or `let LexAcc { text } = acc`.
+    // Locals are mutable; there is no `let mut`. A pattern that may not match
+    // takes an `else` block: `let Option.Some { value: rs } = e else { … }`.
     let_declaration: $ => seq(
       "let",
-      field("pattern", $.identifier),
+      field("pattern", choice($.identifier, $.wildcard_pattern, $.tuple_pattern, $.struct_pattern)),
       optional(seq(":", field("type", $._type))),
       "=",
       field("value", $._expression),
+      optional(seq("else", field("alternative", $.block))),
     ),
 
     // A statement that ends with a block, such as an `if`, ends at its `}`:

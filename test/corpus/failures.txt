@@ -76,7 +76,7 @@ fn f() {
         (try_expression
           body: (block
             (let_declaration
-              pattern: (identifier)
+              pattern: (wildcard_pattern)
               value: (propagate_expression
                 (call_expression
                   function: (identifier)
@@ -109,7 +109,7 @@ fn f() {
     parameters: (parameters)
     body: (block
       (let_declaration
-        pattern: (identifier)
+        pattern: (wildcard_pattern)
         value: (try_expression
           value: (call_expression
             function: (member_expression

@@ -114,3 +114,21 @@ fn f() {
         pattern: (identifier)
         type: (type_identifier)
         value: (integer_literal)))))
+
+================================================================================
+Destructuring let
+================================================================================
+
+fn f() {
+    let (no_hash, hash_raw): (str, str) = bi_web_take_hash(r)
+    let (out, decs, _) = tlbl_run_with(cfg, tlbl_std_bindings(), code)
+    let LexAcc { text, units, has_wide, pending, invalid } = acc
+    let Option.Some { value: rs } = regex.ucd.script_ranges(norm) else {
+        assert false;
+        return;
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (tuple_pattern (identifier) (identifier)) type: (tuple_type (type_identifier) (type_identifier)) value: (call_expression function: (identifier) arguments: (arguments (identifier)))) (let_declaration pattern: (tuple_pattern (identifier) (identifier) (wildcard_pattern)) value: (call_expression function: (identifier) arguments: (arguments (identifier) (call_expression function: (identifier) arguments: (arguments)) (identifier)))) (let_declaration pattern: (struct_pattern type: (type_identifier) (field_pattern name: (identifier)) (field_pattern name: (identifier)) (field_pattern name: (identifier)) (field_pattern name: (identifier)) (field_pattern name: (identifier))) value: (identifier)) (let_declaration pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (identifier))) value: (call_expression function: (member_expression value: (member_expression value: (identifier) member: (identifier)) member: (identifier)) arguments: (arguments (identifier))) alternative: (block (expression_statement (assert_expression (boolean_literal))) (expression_statement (return_expression)))))))
