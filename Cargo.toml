@@ -1,3 +1,5 @@
 [workspace]
 members = ["grammar", "language-server"]
+# Zed builds the extension on its own, for WebAssembly.
+exclude = ["extensions/zed"]
 resolver = "3"

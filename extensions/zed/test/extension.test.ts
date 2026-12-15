@@ -27,6 +27,13 @@ test("the manifest pins the grammar in grammar/", () => {
   expect(config).toMatch(/^path_suffixes = \["blood"\]$/m);
 });
 
+test("the manifest starts the language server for Blood files", () => {
+  const manifest = read("extension.toml");
+  expect(manifest).toMatch(/^\[language_servers\.blood-language-server\]$/m);
+  expect(manifest).toMatch(/^languages = \["Blood"\]$/m);
+  expect(read("src/lib.rs")).toContain('which("blood-language-server")');
+});
+
 test("the pinned commit has the node types the queries were written against", () => {
   // Queries compile against the working grammar below; a stale pin would hide a mismatch.
   const pinned = execFileSync("git", ["show", `${pinnedCommit()}:grammar/src/node-types.json`], { cwd: repo, encoding: "utf8" });

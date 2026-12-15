@@ -10,3 +10,7 @@ repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
 repository = "https://github.com/LegacyCodeHQ/tree-sitter-blood"
 commit = "10e718be8114c7380025606ac7e77953e1e2fe70"
 path = "grammar"
+
+[language_servers.blood-language-server]
+name = "Blood Language Server"
+languages = ["Blood"]
