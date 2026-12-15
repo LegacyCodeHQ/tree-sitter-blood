@@ -1,5 +1,5 @@
-id = "blood-language-support"
-name = "Blood Language Support"
+id = "blood"
+name = "Blood"
 version = "0.0.1"
 schema_version = 1
 authors = ["Legacy Code Headquarters (OPC) Private Limited"]

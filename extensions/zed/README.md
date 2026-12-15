@@ -1,4 +1,4 @@
-# Blood Language Support for Zed
+# Blood for Zed
 
 Language support for [Blood](https://github.com/anomalyco/blood) powered by the
 Tree-sitter grammar in [`grammar/`](../../grammar).

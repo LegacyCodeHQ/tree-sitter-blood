@@ -19,6 +19,9 @@ function pinnedCommit(): string {
 
 test("the manifest pins the grammar in grammar/", () => {
   const manifest = read("extension.toml");
+  // Zed's registry asks for an ID like the language's name, without "zed" or "extension".
+  expect(manifest).toMatch(/^id = "blood"$/m);
+  expect(manifest).toMatch(/^name = "Blood"$/m);
   expect(manifest).toMatch(/^\[grammars\.blood\]$/m);
   expect(manifest).toMatch(/^path = "grammar"$/m);
   pinnedCommit();
