@@ -36,14 +36,14 @@ jobs:
       - uses: actions/checkout@v6
       - run: cargo test -p blood-language-server
 
-  extensions:
+  zed:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
           # The Zed extension test reads the pinned grammar commit from history.
           fetch-depth: 0
-      # bun ci builds the grammar's Node binding, which needs Node.
+      # bun ci builds the grammar's Node binding, which the extension's tests use.
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -53,5 +53,13 @@ jobs:
       - run: bun ci
       - run: bun run test
         working-directory: extensions/zed
+
+  zed-icon-theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
       - run: bun run test
         working-directory: extensions/zed-icon-theme
