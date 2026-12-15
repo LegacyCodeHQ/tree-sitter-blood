@@ -77,8 +77,22 @@ export default grammar({
     // How the argument is passed. Call sites repeat it: `f(mut vm, x)`.
     parameter_mode: _ => choice("mut", "move"),
 
-    // Statements come later.
-    block: _ => seq("{", "}"),
+    // Statements end at a newline or an optional `;`.
+    block: $ => seq("{", repeat(seq($._statement, optional(";"))), "}"),
+
+    _statement: $ => choice($.let_declaration, $.expression_statement),
+
+    // `let x: T = e` or `let x = e`. Locals are mutable; there is no
+    // `let mut`. Destructuring patterns come later.
+    let_declaration: $ => seq(
+      "let",
+      field("pattern", $.identifier),
+      optional(seq(":", field("type", $._type))),
+      "=",
+      field("value", $._expression),
+    ),
+
+    expression_statement: $ => $._expression,
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
@@ -155,7 +169,12 @@ export default grammar({
       $.unary_expression,
       $.member_expression,
       $.struct_expression,
+      $.return_expression,
     ),
+
+    // An expression, as in a match arm: `.None => return .None`. A bare
+    // `return` is always followed by `}` in the sources.
+    return_expression: $ => prec.right(seq("return", optional($._expression))),
 
     // `Arg { input: 0, text: "" }`, and enum variants built the same way:
     // `Option.Some { value: x }`, `std.Option.None {}`.

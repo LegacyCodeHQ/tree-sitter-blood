@@ -1,0 +1,86 @@
+================================================================================
+Let and return
+================================================================================
+
+fn lex_scan() -> bool {
+    let going: bool = true;
+    let out: str = ""
+    let found = false
+    let err: Slot = vm.exception
+    return false
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    return_type: (type_identifier)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (boolean_literal))
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (string_literal))
+      (let_declaration
+        pattern: (identifier)
+        value: (boolean_literal))
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (member_expression
+          value: (identifier)
+          member: (identifier)))
+      (expression_statement
+        (return_expression
+          (boolean_literal))))))
+
+================================================================================
+Bare return
+================================================================================
+
+fn heap_drop_prop_idx(mut heap: Heap, oid: u64) {
+    return
+}
+
+fn heap_store_u16_le(mut data: [u8], at: u64, v: u16) {
+    return;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    body: (block
+      (expression_statement
+        (return_expression))))
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        (parameter_mode)
+        name: (identifier)
+        type: (slice_type
+          element: (type_identifier)))
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    body: (block
+      (expression_statement
+        (return_expression)))))
