@@ -25,7 +25,8 @@ cargo install blood-language-server
 ```sh
 bun run build   # bundle src/extension.ts into dist/extension.js
 bun run test    # type-check and test the manifest
+bun run package # build blood-<version>.vsix
 ```
 
-To try it, open this folder in VS Code and run **Debug: Start Debugging**, or
-package it with `bunx @vscode/vsce package` and install the `.vsix`.
+`bun run package` builds `blood-<version>.vsix` in this folder. Install it from
+VS Code's Extensions view: **…** → **Install from VSIX…**.
