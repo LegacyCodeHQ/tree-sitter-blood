@@ -167,6 +167,7 @@ export default grammar({
       $.boolean_literal,
       $.integer_literal,
       $.string_literal,
+      $.c_string_literal,
       $.list_expression,
       $.unary_expression,
       $.member_expression,
@@ -234,10 +235,38 @@ export default grammar({
 
     boolean_literal: _ => choice("true", "false"),
 
-    // No escapes or `$` interpolation yet.
-    string_literal: $ => seq('"', optional($.string_content), '"'),
+    // `"…"` and `"""…"""`. Both may span lines; in the triple-quoted form a
+    // lone `"` or `""` is plain text.
+    string_literal: $ => choice(
+      seq('"', repeat($._string_part), '"'),
+      seq('"""', repeat(choice($._string_part, alias($._quotes, $.string_content))), '"""'),
+    ),
 
-    string_content: _ => token.immediate(/[^"\\$]+/),
+    // `c"."`, a C string for foreign functions.
+    c_string_literal: $ => seq('c"', repeat($._string_part), '"'),
+
+    _string_part: $ => choice($.string_content, $.escape_sequence, $.interpolation, $._dollar),
+
+    // Precedence over comments and doc comments, so `//` and `///` in a
+    // string are text.
+    string_content: _ => token.immediate(prec(2, /[^"\\$]+/)),
+
+    _quotes: _ => token.immediate(/""?/),
+
+    // `$$` is a literal `$`.
+    escape_sequence: _ => token.immediate(choice(
+      /\\(u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|["\\nrt'0])/,
+      "$$",
+    )),
+
+    // `$name` or `${expr}`.
+    interpolation: $ => choice(
+      seq(token.immediate("${"), $._expression, "}"),
+      seq($._dollar, alias(token.immediate(prec(3, /[A-Za-z_][A-Za-z0-9_]*/)), $.identifier)),
+    ),
+
+    // A `$` not followed by a name, `{` or `$` is text, as in `"^foo$"`.
+    _dollar: _ => token.immediate("$"),
 
     _type: $ => choice(
       $._type_name,
