@@ -14,6 +14,7 @@ const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 // Higher binds tighter: `-a.b` is `-(a.b)`.
 const PREC = {
   unary: 1,
+  call: 2,
   member: 2,
 };
 
@@ -171,7 +172,27 @@ export default grammar({
       $.member_expression,
       $.struct_expression,
       $.return_expression,
+      $.call_expression,
     ),
+
+    // `f(x)`, `nodes.len()`, and `Vec.new<Slot>()`: type arguments follow
+    // the callee directly, with no `::`. In the sources only dotted callees
+    // take them.
+    call_expression: $ => prec(PREC.call, seq(
+      field("function", $._expression),
+      optional(field("type_arguments", $.type_arguments)),
+      field("arguments", $.arguments),
+    )),
+
+    // A trailing comma is optional when arguments span lines.
+    arguments: $ => seq(
+      "(",
+      optional(seq(sep1(choice($._expression, $.mode_argument), ","), optional(","))),
+      ")",
+    ),
+
+    // `mut vm` or `move spec`: the call site repeats the parameter's mode.
+    mode_argument: $ => seq($.parameter_mode, field("value", $._expression)),
 
     // An expression, as in a match arm: `.None => return .None`. A bare
     // `return` is always followed by `}` in the sources.

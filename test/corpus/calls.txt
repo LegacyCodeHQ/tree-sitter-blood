@@ -1,0 +1,174 @@
+================================================================================
+Call with a mut argument
+================================================================================
+
+fn f() {
+    let err: Slot = vm_make_error(mut vm, "Error", f.message)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (call_expression
+          function: (identifier)
+          arguments: (arguments
+            (mode_argument
+              (parameter_mode)
+              value: (identifier))
+            (string_literal
+              (string_content))
+            (member_expression
+              value: (identifier)
+              member: (identifier))))))))
+
+================================================================================
+Method call with a move argument
+================================================================================
+
+fn f() {
+    inputs.push(move spec)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (call_expression
+          function: (member_expression
+            value: (identifier)
+            member: (identifier))
+          arguments: (arguments
+            (mode_argument
+              (parameter_mode)
+              value: (identifier))))))))
+
+================================================================================
+Chained method calls
+================================================================================
+
+fn f() {
+    let id: u32 = nodes.len().to_u32()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (call_expression
+          function: (member_expression
+            value: (call_expression
+              function: (member_expression
+                value: (identifier)
+                member: (identifier))
+              arguments: (arguments))
+            member: (identifier))
+          arguments: (arguments))))))
+
+================================================================================
+Calls with type arguments
+================================================================================
+
+fn f() {
+    let out: Vec<PropKey> = Vec.new<PropKey>()
+    let out: buf<Span> = std.buf.new<Span>();
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)))
+        value: (call_expression
+          function: (member_expression
+            value: (identifier)
+            member: (identifier))
+          type_arguments: (type_arguments
+            (type_identifier))
+          arguments: (arguments)))
+      (let_declaration
+        pattern: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)))
+        value: (call_expression
+          function: (member_expression
+            value: (member_expression
+              value: (identifier)
+              member: (identifier))
+            member: (identifier))
+          type_arguments: (type_arguments
+            (type_identifier))
+          arguments: (arguments))))))
+
+================================================================================
+Arguments on separate lines
+================================================================================
+
+fn f() {
+    let rc: i64 = OsAbi.label_decide(
+        vm.labels.cfg.decide_cb,
+        vm.labels.cfg.decide_user_data,
+        pay_b,
+        mut out_b,
+    )
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (call_expression
+          function: (member_expression
+            value: (identifier)
+            member: (identifier))
+          arguments: (arguments
+            (member_expression
+              value: (member_expression
+                value: (member_expression
+                  value: (identifier)
+                  member: (identifier))
+                member: (identifier))
+              member: (identifier))
+            (member_expression
+              value: (member_expression
+                value: (member_expression
+                  value: (identifier)
+                  member: (identifier))
+                member: (identifier))
+              member: (identifier))
+            (identifier)
+            (mode_argument
+              (parameter_mode)
+              value: (identifier))))))))
