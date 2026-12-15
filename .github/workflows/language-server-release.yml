@@ -1,0 +1,67 @@
+name: Language server release
+
+# Push a tag such as `language-server-v0.0.1` to build the server for each platform and publish
+# the archives as a GitHub pre-release. The Zed extension downloads them by these names.
+on:
+  push:
+    tags: ['language-server-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the tag matches the crate version
+        shell: bash
+        run: |
+          version=$(grep -m1 '^version = ' language-server/Cargo.toml | cut -d '"' -f2)
+          test "${GITHUB_REF_NAME}" = "language-server-v${version}" \
+            || { echo "tag ${GITHUB_REF_NAME} does not match version ${version}"; exit 1; }
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked -p blood-language-server --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          name=blood-language-server-${{ matrix.target }}
+          mkdir -p dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp target/${{ matrix.target }}/release/blood-language-server.exe dist/
+            (cd dist && 7z a ../$name.zip blood-language-server.exe)
+          else
+            cp target/${{ matrix.target }}/release/blood-language-server dist/
+            tar -czf $name.tar.gz -C dist blood-language-server
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blood-language-server-${{ matrix.target }}
+          path: blood-language-server-${{ matrix.target }}.*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --prerelease \
+            --title "Blood language server ${GITHUB_REF_NAME#language-server-v} (preview)" \
+            --notes "A preview of the Blood language server. Blood's compiler is not public yet, so the server works from the Tree-sitter grammar alone."
