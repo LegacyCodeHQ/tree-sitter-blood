@@ -340,7 +340,8 @@ export default grammar({
     member_expression: $ => prec(PREC.member, seq(
       field("value", $._expression),
       $._dot,
-      field("member", $.identifier),
+      // `pair.0` reads a tuple field.
+      field("member", choice($.identifier, $.integer_literal)),
     )),
 
     unary_expression: $ => prec(PREC.unary, seq(

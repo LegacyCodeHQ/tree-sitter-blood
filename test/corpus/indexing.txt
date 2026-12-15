@@ -107,3 +107,44 @@ fn f() {
                         right: (integer_literal)))))
                 member: (identifier))
               arguments: (arguments))))))))
+
+================================================================================
+Tuple fields
+================================================================================
+
+fn f() {
+    let lead: u8 = first.0
+    vm.heap.iters[wp].limit = pair.1.to_u64()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (member_expression
+          value: (identifier)
+          member: (integer_literal)))
+      (expression_statement
+        (assignment_expression
+          left: (member_expression
+            value: (index_expression
+              value: (member_expression
+                value: (member_expression
+                  value: (identifier)
+                  member: (identifier))
+                member: (identifier))
+              index: (identifier))
+            member: (identifier))
+          right: (call_expression
+            function: (member_expression
+              value: (member_expression
+                value: (identifier)
+                member: (integer_literal))
+              member: (identifier))
+            arguments: (arguments)))))))
