@@ -985,6 +985,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "propagate_expression"
+        },
+        {
+          "type": "SYMBOL",
           "name": "if_expression"
         }
       ]
@@ -1191,6 +1195,23 @@
           "value": ")"
         }
       ]
+    },
+    "propagate_expression": {
+      "type": "PREC",
+      "value": 13,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_expression"
+          },
+          {
+            "type": "STRING",
+            "value": "?"
+          }
+        ]
+      }
     },
     "mode_argument": {
       "type": "SEQ",

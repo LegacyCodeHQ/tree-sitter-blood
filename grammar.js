@@ -213,6 +213,7 @@ export default grammar({
       $.struct_expression,
       $.return_expression,
       $.call_expression,
+      $.propagate_expression,
       $.if_expression,
     ),
 
@@ -242,6 +243,10 @@ export default grammar({
       optional(seq(sep1(choice($._expression, $.mode_argument), ","), optional(","))),
       ")",
     ),
+
+    // `c(path)?` passes a failure up to the caller. `?` always follows `)` in
+    // the sources.
+    propagate_expression: $ => prec(PREC.call, seq($._expression, "?")),
 
     // `mut vm` or `move spec`: the call site repeats the parameter's mode.
     mode_argument: $ => seq($.parameter_mode, field("value", $._expression)),

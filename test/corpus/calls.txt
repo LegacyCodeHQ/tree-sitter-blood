@@ -212,3 +212,55 @@ fn f() {
                 right: (integer_literal)))
             member: (identifier))
           arguments: (arguments))))))
+
+================================================================================
+Propagating failures with ?
+================================================================================
+
+fn f() {
+    p.steps[i].action.source.sha256 = source_pin(cfg, src.url, s.checksums)?
+    let previous = read(old)?.trim()
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (member_expression
+            value: (member_expression
+              value: (member_expression
+                value: (index_expression
+                  value: (member_expression
+                    value: (identifier)
+                    member: (identifier))
+                  index: (identifier))
+                member: (identifier))
+              member: (identifier))
+            member: (identifier))
+          right: (propagate_expression
+            (call_expression
+              function: (identifier)
+              arguments: (arguments
+                (identifier)
+                (member_expression
+                  value: (identifier)
+                  member: (identifier))
+                (member_expression
+                  value: (identifier)
+                  member: (identifier)))))))
+      (let_declaration
+        pattern: (identifier)
+        value: (call_expression
+          function: (member_expression
+            value: (propagate_expression
+              (call_expression
+                function: (identifier)
+                arguments: (arguments
+                  (identifier))))
+            member: (identifier))
+          arguments: (arguments))))))
