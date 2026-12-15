@@ -459,6 +459,7 @@ export default grammar({
       $.fail_expression,
       $.call_expression,
       $.propagate_expression,
+      $.closure_expression,
       $.if_expression,
       $.while_expression,
       $.for_expression,
@@ -500,6 +501,17 @@ export default grammar({
     // `c(path)?` passes a failure up to the caller. `?` always follows `)` in
     // the sources.
     propagate_expression: $ => prec(PREC.call, seq($._expression, "?")),
+
+    // `|a: str, b: str| -> std.Ordering { … }`. Parameters are always typed
+    // and the body is always a block. The sources pass closures only as
+    // arguments, never storing them in a `let`.
+    closure_expression: $ => seq(
+      field("parameters", $.closure_parameters),
+      optional(seq("->", field("return_type", $._type))),
+      field("body", $.block),
+    ),
+
+    closure_parameters: $ => seq("|", sep1($.parameter, ","), "|"),
 
     // `mut vm` or `move spec`: the call site repeats the parameter's mode.
     mode_argument: $ => seq($.parameter_mode, field("value", $._expression)),
