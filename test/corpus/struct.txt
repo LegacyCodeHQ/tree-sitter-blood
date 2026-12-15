@@ -167,3 +167,97 @@ struct Pair {
       (field_declaration
         name: (identifier)
         type: (type_identifier)))))
+
+================================================================================
+Generic field types
+================================================================================
+
+struct TemplateSite {
+    cooked: Vec<i32>
+    raw: Vec<u32>
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier))))
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)))))))
+
+================================================================================
+Nested generic field types
+================================================================================
+
+struct CodeStoreState {
+    entries: Vec<ps.Compiled>
+    buckets: Map<u64, Vec<u64>>
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (scoped_type_identifier
+              scope: (identifier)
+              name: (type_identifier)))))
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (type_identifier)
+            (generic_type
+              type: (type_identifier)
+              type_arguments: (type_arguments
+                (type_identifier)))))))))
+
+================================================================================
+Generic field type with qualified names
+================================================================================
+
+struct ClassSet {
+    properties: std.Option<std.Vec<regex.ucd.Range>>,
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (scoped_type_identifier
+            scope: (identifier)
+            name: (type_identifier))
+          type_arguments: (type_arguments
+            (generic_type
+              type: (scoped_type_identifier
+                scope: (identifier)
+                name: (type_identifier))
+              type_arguments: (type_arguments
+                (scoped_type_identifier
+                  scope: (scoped_identifier
+                    scope: (identifier)
+                    name: (identifier))
+                  name: (type_identifier))))))))))

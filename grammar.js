@@ -11,6 +11,9 @@
 // told apart only by where the name appears.
 const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 
+// One or more `rule`s separated by `separator`.
+const sep1 = (rule, separator) => seq(rule, repeat(seq(separator, rule)));
+
 export default grammar({
   name: "blood",
 
@@ -66,7 +69,15 @@ export default grammar({
       field("type", $._type),
     ),
 
-    _type: $ => $._type_name,
+    _type: $ => choice($._type_name, $.generic_type),
+
+    // `Vec<i32>`, `Map<u64, Vec<u64>>`, `std.Option<u64>`.
+    generic_type: $ => seq(
+      field("type", $._type_name),
+      field("type_arguments", $.type_arguments),
+    ),
+
+    type_arguments: $ => seq("<", sep1($._type, ","), ">"),
 
     // `Problem` or a qualified name such as `std.bytes.Bytes`.
     _type_name: $ => choice(typeIdentifier($), $.scoped_type_identifier),
