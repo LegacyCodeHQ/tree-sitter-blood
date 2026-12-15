@@ -51,14 +51,22 @@ These choices are not settled by the sources:
 
 ## Releases
 
-Pushing a tag such as `tree-sitter-blood-v0.0.1` runs
-`.github/workflows/tree-sitter-blood-release.yml`, which checks the tag matches the
-version in `package.json`, `tree-sitter.json` and `Cargo.toml`, tests the
-grammar, and publishes it to npm with provenance. npm trusts that workflow as
-the package's publisher, so no token is stored. Each publish shows as a
-deployment to the `tree-sitter-blood-npm` environment on GitHub, and a GitHub
-release follows it. Versions with a suffix, such as `0.0.2-alpha.0`, publish
-under the `next` tag and as a GitHub prerelease.
+One tag, such as `tree-sitter-blood/v0.0.2`, releases the grammar everywhere
+from the same commit. It runs `.github/workflows/tree-sitter-blood-release.yml`,
+which checks the tag matches the version in `package.json`, `tree-sitter.json`
+and `Cargo.toml`, runs the tests, and then:
+
+- publishes to npm with provenance, as the `tree-sitter-blood-npm` deployment
+- publishes to crates.io, as the `tree-sitter-blood-crates-io` deployment
+- serves as the Go module's version: Go reads versions from tags named after
+  the module's folder
+- creates the GitHub release `tree-sitter-blood <version>`
+
+npm and crates.io trust that workflow by name, so no tokens are stored.
+Versions with a suffix, such as `0.0.3-alpha.0`, publish under npm's `next` tag
+and as a GitHub prerelease.
+
+0.0.1 was published to npm only, under the earlier tag `tree-sitter-blood-v0.0.1`.
 
 ## Development
 

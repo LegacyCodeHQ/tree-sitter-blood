@@ -44,10 +44,12 @@ only when the grammar DSL cannot express a rule.
    `tree-sitter-blood/tree-sitter.json` and `tree-sitter-blood/Cargo.toml`, then
    run `bun run generate`, since the parser embeds the version.
 2. Push `main` and wait for the `tree-sitter-blood` CI job to pass.
-3. Push a tag `tree-sitter-blood-v<version>`. The `tree-sitter-blood-release.yml`
-   workflow publishes to npm with provenance, records a `tree-sitter-blood-npm`
-   deployment, and creates the GitHub release. npm trusts that workflow file and
-   environment by name; renaming either breaks publishing until npm is updated.
+3. Push a tag `tree-sitter-blood/v<version>`. The `tree-sitter-blood-release.yml`
+   workflow publishes to npm and crates.io, as the `tree-sitter-blood-npm` and
+   `tree-sitter-blood-crates-io` deployments, and creates the GitHub release.
+   The tag itself is the Go module's version, so never move or delete it. npm
+   and crates.io trust that workflow file and those environments by name;
+   renaming either breaks publishing until the registries are updated.
 
 ## When Blood's compiler is released
 

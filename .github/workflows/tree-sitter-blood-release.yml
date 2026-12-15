@@ -1,44 +1,44 @@
 name: tree-sitter-blood release
 
-# Push a tag such as `tree-sitter-blood-v0.0.1` to test the grammar and publish
-# @legacycodehq/tree-sitter-blood to npm. npm trusts this workflow as the package's publisher,
-# so no token is stored, and the package carries provenance pointing at this run.
+# Push a tag such as `tree-sitter-blood/v0.0.2` to release the grammar. One tag releases it
+# everywhere, from the same commit:
+# - npm: @legacycodehq/tree-sitter-blood, deployed to the `tree-sitter-blood-npm` environment
+# - crates.io: tree-sitter-blood, deployed to the `tree-sitter-blood-crates-io` environment
+# - Go: the tag itself is the Go module's version, since Go reads versions from tags named
+#   after the module's folder
+# npm and crates.io trust this workflow file and these environments by name, so no tokens are
+# stored. Renaming either breaks publishing until the registries are updated.
 on:
   push:
-    tags: ['tree-sitter-blood-v*']
+    tags: ['tree-sitter-blood/v*']
 
 permissions:
   contents: read
 
 jobs:
-  publish-npm:
+  verify:
     if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
     runs-on: ubuntu-latest
-    # Each publish shows as a deployment to the `tree-sitter-blood-npm` environment on GitHub.
-    environment:
-      name: tree-sitter-blood-npm
-      url: https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/${{ steps.version.outputs.version }}
-    permissions:
-      contents: read
-      id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: tree-sitter-blood
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.4'
       - run: bun ci
+        working-directory: .
       - name: Check the tag matches every grammar version
         id: version
-        working-directory: tree-sitter-blood
         shell: bash
         run: |
-          tag="${GITHUB_REF_NAME#tree-sitter-blood-v}"
+          tag="${GITHUB_REF_NAME#tree-sitter-blood/v}"
           npm_version=$(node -p 'require("./package.json").version')
           json_version=$(node -p 'require("./tree-sitter.json").metadata.version')
           cargo_version=$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f2)
@@ -47,34 +47,73 @@ jobs:
           done
           echo "version=$tag" >> "$GITHUB_OUTPUT"
       - run: bun run check:generated
-        working-directory: tree-sitter-blood
       - run: bun run test
-        working-directory: tree-sitter-blood
+      - run: go test ./...
+      - run: cargo test --locked -p tree-sitter-blood
+
+  publish-npm:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: tree-sitter-blood-npm
+      url: https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/${{ needs.verify.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
       - name: Publish to npm
         working-directory: tree-sitter-blood
         shell: bash
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          # A version with a suffix, such as 0.0.2-alpha.0, must not become `latest`.
-          if [[ "${GITHUB_REF_NAME#tree-sitter-blood-v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
+          # A version with a suffix, such as 0.0.3-alpha.0, must not become `latest`.
+          if [[ "$VERSION" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
           npm publish --access public --provenance --tag "$dist_tag"
 
+  publish-crates-io:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: tree-sitter-blood-crates-io
+      url: https://crates.io/crates/tree-sitter-blood/${{ needs.verify.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish to crates.io
+        working-directory: tree-sitter-blood
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+
   github-release:
-    needs: publish-npm
+    needs: [verify, publish-npm, publish-crates-io]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#tree-sitter-blood-v}"
-          flags=(--verify-tag --title "Tree-sitter Blood $version"
-            --notes "Published to npm as [@legacycodehq/tree-sitter-blood@$version](https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/$version).")
+          notes="Released from this tag to:
+
+          - npm: [@legacycodehq/tree-sitter-blood@$VERSION](https://www.npmjs.com/package/@legacycodehq/tree-sitter-blood/v/$VERSION)
+          - crates.io: [tree-sitter-blood $VERSION](https://crates.io/crates/tree-sitter-blood/$VERSION)
+          - Go: \`go get github.com/LegacyCodeHQ/tree-sitter-blood/tree-sitter-blood@v$VERSION\`"
+          flags=(--verify-tag --title "tree-sitter-blood $VERSION" --notes "$notes")
           # Like the npm tag, a version with a suffix is a prerelease.
-          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${flags[@]}"
