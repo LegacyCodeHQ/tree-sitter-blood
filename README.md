@@ -2,7 +2,13 @@
 
 Editor tooling for the [Blood programming language](https://github.com/anomalyco/blood).
 
-> **Work in progress.** Blood's compiler and language docs are not public yet.
+> **Experimental.** Blood's compiler and language docs aren't public yet. I
+> learned Blood's syntax from the code Anomaly has published, mainly
+> [anomalyco/thorn](https://github.com/anomalyco/thorn) and the
+> [psychoscript](https://github.com/anomalyco/psychoscript) code it builds on,
+> and built this tooling from it. Treat everything here as experimental until
+> Blood's compiler is public. Then I'll check the grammar against the real
+> compiler and fix what I got wrong.
 
 ## Projects
 
