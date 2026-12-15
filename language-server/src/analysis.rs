@@ -1,0 +1,620 @@
+//! Parses Blood files and resolves names to their declarations.
+//!
+//! Blood has no imports: every top-level declaration in a namespace is visible to every file in
+//! the package, so a workspace-wide index of declarations answers most lookups. Local names
+//! (parameters, `let` bindings, loop and pattern bindings) are resolved by walking up the tree.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use tree_sitter::{Node, Parser, Tree};
+
+/// A parsed file.
+pub struct Document {
+    pub text: String,
+    pub tree: Tree,
+    line_starts: Vec<usize>,
+}
+
+impl Document {
+    pub fn parse(text: String) -> Document {
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_blood::LANGUAGE.into())
+            .expect("the Blood grammar loads");
+        let tree = parser.parse(&text, None).expect("parsing returns a tree");
+        let mut line_starts = vec![0];
+        line_starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
+        Document { text, tree, line_starts }
+    }
+
+    /// The byte offset of an LSP position, whose column counts UTF-16 code units.
+    pub fn offset(&self, line: u32, character: u32) -> usize {
+        let Some(&start) = self.line_starts.get(line as usize) else {
+            return self.text.len();
+        };
+        let mut units = 0;
+        for (i, c) in self.text[start..].char_indices() {
+            if units >= character as usize || c == '\n' {
+                return start + i;
+            }
+            units += c.len_utf16();
+        }
+        self.text.len()
+    }
+
+    /// The LSP position of a byte offset: a line and a column in UTF-16 code units.
+    pub fn position(&self, offset: usize) -> (u32, u32) {
+        let line = self.line_starts.partition_point(|&s| s <= offset) - 1;
+        let start = self.line_starts[line];
+        let character: usize = self.text[start..offset].chars().map(char::len_utf16).sum();
+        (line as u32, character as u32)
+    }
+
+    fn text_of(&self, node: Node) -> &str {
+        &self.text[node.byte_range()]
+    }
+}
+
+/// A place in a file, as a byte range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub path: PathBuf,
+    pub start: usize,
+    pub end: usize,
+}
+
+/// A top-level declaration. `owner` is set for members: a method's type in `fn Teddy.find`, an
+/// enum for its variants, a service for its operations.
+#[derive(Debug, Clone)]
+struct Declaration {
+    owner: Option<String>,
+    name: String,
+    target: Target,
+}
+
+#[derive(Default)]
+pub struct Workspace {
+    documents: HashMap<PathBuf, Document>,
+}
+
+impl Workspace {
+    pub fn new() -> Workspace {
+        Workspace::default()
+    }
+
+    pub fn set(&mut self, path: PathBuf, text: String) {
+        self.documents.insert(path, Document::parse(text));
+    }
+
+    pub fn document(&self, path: &Path) -> Option<&Document> {
+        self.documents.get(path)
+    }
+
+    /// Loads every `.blood` file under `root`, skipping hidden folders and build output.
+    pub fn load_dir(&mut self, root: &Path) {
+        self.load(root, false);
+    }
+
+    #[cfg(test)]
+    fn load_dir_including_hidden(&mut self, root: &Path) {
+        self.load(root, true);
+    }
+
+    fn load(&mut self, root: &Path, hidden: bool) {
+        let Ok(entries) = fs::read_dir(root) else { return };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if (name.starts_with('.') && !hidden) || name == ".git" || name == "node_modules" || name == "target" {
+                continue;
+            }
+            if path.is_dir() {
+                self.load(&path, hidden);
+            } else if name.ends_with(".blood") {
+                if let Ok(text) = fs::read_to_string(&path) {
+                    self.set(path, text);
+                }
+            }
+        }
+    }
+
+    /// Where the name at `offset` in `path` is declared.
+    pub fn definition(&self, path: &Path, offset: usize) -> Vec<Target> {
+        let Some(document) = self.documents.get(path) else { return vec![] };
+        let Some(node) = name_at(document, offset) else { return vec![] };
+        let name = strip_raw(document.text_of(node));
+
+        if is_declaration_name(node) {
+            return vec![target(path, node)];
+        }
+        if is_value_name(node) {
+            if let Some(local) = find_local(document, node, name) {
+                return vec![target(path, local)];
+            }
+        }
+
+        let segments = qualified_name(document, node);
+        // Member access on a local value, such as `lines.len`, needs the value's type.
+        if segments.len() > 1 && local_root(document, node).is_some() {
+            return vec![];
+        }
+        let declarations = self.declarations();
+        let (last, prefix) = segments.split_last().expect("a name has a segment");
+        let owner = prefix.last();
+        let members: Vec<Target> = match owner {
+            Some(owner) => declarations
+                .iter()
+                .filter(|d| d.owner.as_deref() == Some(owner.as_str()) && &d.name == last)
+                .map(|d| d.target.clone())
+                .collect(),
+            None => vec![],
+        };
+        if !members.is_empty() {
+            return members;
+        }
+        // A plain name, or one reached through a namespace such as `ps.failure`.
+        if owner.is_none_or(|o| o.starts_with(|c: char| c.is_ascii_lowercase())) {
+            return declarations
+                .iter()
+                .filter(|d| d.owner.is_none() && &d.name == last)
+                .map(|d| d.target.clone())
+                .collect();
+        }
+        vec![]
+    }
+
+    fn declarations(&self) -> Vec<Declaration> {
+        let mut out = Vec::new();
+        for (path, document) in &self.documents {
+            collect_declarations(path, document, &mut out);
+        }
+        out
+    }
+}
+
+fn target(path: &Path, node: Node) -> Target {
+    Target { path: path.to_path_buf(), start: node.start_byte(), end: node.end_byte() }
+}
+
+fn strip_raw(name: &str) -> &str {
+    name.strip_prefix("r#").unwrap_or(name)
+}
+
+/// The identifier or type identifier at `offset`, also when the cursor sits just after it.
+fn name_at(document: &Document, offset: usize) -> Option<Node<'_>> {
+    let root = document.tree.root_node();
+    for at in [offset, offset.saturating_sub(1)] {
+        if let Some(node) = root.named_descendant_for_byte_range(at, at) {
+            if matches!(node.kind(), "identifier" | "type_identifier") {
+                return Some(node);
+            }
+        }
+    }
+    None
+}
+
+fn field_of<'a>(node: Node<'a>, field: &str) -> Option<Node<'a>> {
+    node.parent().and_then(|p| p.child_by_field_name(field)).filter(|n| *n == node)
+}
+
+/// The last segment of a declaration's name, which may be dotted: `fn Teddy.find`, `struct ps.Labels`.
+fn last_segment(name: Node) -> Node {
+    match name.kind() {
+        "scoped_identifier" | "scoped_type_identifier" => name.child_by_field_name("name").unwrap_or(name),
+        _ => name,
+    }
+}
+
+const DECLARATIONS: &[&str] = &[
+    "function_declaration",
+    "function_signature",
+    "struct_declaration",
+    "enum_declaration",
+    "enum_variant",
+    "const_declaration",
+    "service_declaration",
+    "layer_declaration",
+    "field_declaration",
+];
+
+/// Whether `node` is the name a declaration, parameter or binding introduces.
+fn is_declaration_name(node: Node) -> bool {
+    let mut name = node;
+    // Climb out of a dotted declaration name such as `regex.ucd.Fold`.
+    while let Some(parent) = name.parent() {
+        if matches!(parent.kind(), "scoped_identifier" | "scoped_type_identifier") && field_of(name, "name").is_some() {
+            name = parent;
+        } else {
+            break;
+        }
+    }
+    let Some(parent) = name.parent() else { return false };
+    let declared = parent.child_by_field_name("name") == Some(name)
+        && (DECLARATIONS.contains(&parent.kind()) || matches!(parent.kind(), "parameter" | "loop_binding"));
+    declared || is_binding(node)
+}
+
+/// Whether `node` is a name used as a value, which may be a local.
+fn is_value_name(node: Node) -> bool {
+    if node.kind() != "identifier" {
+        return false;
+    }
+    let Some(parent) = node.parent() else { return false };
+    match parent.kind() {
+        "member_expression" => field_of(node, "value").is_some(),
+        "scoped_identifier" | "scoped_type_identifier" | "attribute" => false,
+        "field_initializer" => field_of(node, "value").is_some() || parent.child_by_field_name("value").is_none(),
+        "named_argument" | "field_declaration" => false,
+        _ => true,
+    }
+}
+
+/// The dotted name `node` ends, such as `["regex", "ucd", "gc_mask"]` for the callee of
+/// `regex.ucd.gc_mask(x)`.
+fn qualified_name(document: &Document, node: Node) -> Vec<String> {
+    let name = strip_raw(document.text_of(node)).to_string();
+    let scope = node.parent().and_then(|parent| match parent.kind() {
+        "member_expression" if field_of(node, "member").is_some() => parent.child_by_field_name("value"),
+        "scoped_identifier" | "scoped_type_identifier" if field_of(node, "name").is_some() => {
+            parent.child_by_field_name("scope")
+        }
+        _ => None,
+    });
+    let mut segments = Vec::new();
+    match scope {
+        Some(scope) if dotted_segments(document, scope, &mut segments) => {}
+        _ => segments.clear(),
+    }
+    segments.push(name);
+    segments
+}
+
+/// Appends the names in a dotted path such as `a.b.c`; false if it holds anything else, like a call.
+fn dotted_segments(document: &Document, node: Node, out: &mut Vec<String>) -> bool {
+    match node.kind() {
+        "identifier" | "type_identifier" => {
+            out.push(strip_raw(document.text_of(node)).to_string());
+            true
+        }
+        "member_expression" | "scoped_identifier" | "scoped_type_identifier" => {
+            let (left, right) = match node.kind() {
+                "member_expression" => ("value", "member"),
+                _ => ("scope", "name"),
+            };
+            match (node.child_by_field_name(left), node.child_by_field_name(right)) {
+                (Some(l), Some(r)) => dotted_segments(document, l, out) && dotted_segments(document, r, out),
+                _ => false,
+            }
+        }
+        _ => false,
+    }
+}
+
+/// The local value at the root of a member chain ending at `node`, such as `vm` in `vm.heap.objs`.
+fn local_root<'a>(document: &'a Document, node: Node<'a>) -> Option<Node<'a>> {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        if parent.kind() == "member_expression" && field_of(current, "member").is_some() {
+            current = parent.child_by_field_name("value")?;
+            while current.kind() == "member_expression" {
+                current = current.child_by_field_name("value")?;
+            }
+            if current.kind() != "identifier" {
+                return None;
+            }
+            let name = strip_raw(document.text_of(current));
+            return find_local(document, current, name).map(|_| current);
+        }
+        break;
+    }
+    None
+}
+
+/// The binding of a local `name` visible at `node`: a `let`, a parameter, or a loop or pattern
+/// binding. The nearest one wins, so a later `let` shadows an earlier one.
+fn find_local<'a>(document: &'a Document, node: Node<'a>, name: &str) -> Option<Node<'a>> {
+    let mut child = node;
+    while let Some(scope) = child.parent() {
+        let found = match scope.kind() {
+            "block" | "layer_body" => {
+                let mut cursor = scope.walk();
+                let statements: Vec<Node> = scope.named_children(&mut cursor).collect();
+                statements
+                    .iter()
+                    .filter(|s| s.kind() == "let_declaration" && s.end_byte() <= child.start_byte())
+                    .filter_map(|s| s.child_by_field_name("pattern"))
+                    .filter_map(|p| pattern_binding(document, p, name))
+                    .last()
+            }
+            "function_declaration" | "test_declaration" => scope
+                .child_by_field_name("parameters")
+                .and_then(|p| parameter_named(document, p, name)),
+            "closure_expression" => scope
+                .child_by_field_name("parameters")
+                .and_then(|p| parameter_named(document, p, name)),
+            "for_expression" if field_of(child, "body").is_some() => scope
+                .child_by_field_name("pattern")
+                .and_then(|p| pattern_binding(document, p, name)),
+            "loop_expression" if field_of(child, "body").is_some() => scope
+                .child_by_field_name("bindings")
+                .and_then(|b| parameter_named(document, b, name)),
+            "match_arm" if field_of(child, "value").is_some() => scope
+                .child_by_field_name("pattern")
+                .and_then(|p| pattern_binding(document, p, name)),
+            "if_expression" | "while_expression" if field_of(child, "consequence").or(field_of(child, "body")).is_some() => {
+                scope.child_by_field_name("condition").and_then(|c| is_binding_in(document, c, name))
+            }
+            "catch_clause" => None,
+            _ => None,
+        };
+        if found.is_some() {
+            return found;
+        }
+        child = scope;
+    }
+    None
+}
+
+/// A parameter or loop binding named `name` among the children of `list`.
+fn parameter_named<'a>(document: &'a Document, list: Node<'a>, name: &str) -> Option<Node<'a>> {
+    let mut cursor = list.walk();
+    let found = list
+        .named_children(&mut cursor)
+        .filter_map(|p| p.child_by_field_name("name"))
+        .find(|n| strip_raw(document.text_of(*n)) == name);
+    found
+}
+
+/// The binding of `name` in an `is` pattern of a condition, as in `if x is .Some(v) { v }`.
+fn is_binding_in<'a>(document: &'a Document, condition: Node<'a>, name: &str) -> Option<Node<'a>> {
+    if condition.kind() == "is_expression" {
+        return condition.child_by_field_name("pattern").and_then(|p| pattern_binding(document, p, name));
+    }
+    let mut cursor = condition.walk();
+    let children: Vec<Node> = condition.named_children(&mut cursor).collect();
+    children.into_iter().find_map(|c| is_binding_in(document, c, name))
+}
+
+/// The identifier in `pattern` that binds `name`, if any.
+fn pattern_binding<'a>(document: &'a Document, pattern: Node<'a>, name: &str) -> Option<Node<'a>> {
+    match pattern.kind() {
+        "identifier" => (strip_raw(document.text_of(pattern)) == name).then_some(pattern),
+        "field_pattern" => match pattern.child_by_field_name("pattern") {
+            Some(inner) => pattern_binding(document, inner, name),
+            // The shorthand `{ set }` binds the field's own name.
+            None => pattern.child_by_field_name("name").filter(|n| strip_raw(document.text_of(*n)) == name),
+        },
+        "struct_pattern" | "tuple_pattern" | "tuple_struct_pattern" | "or_pattern" => {
+            let mut cursor = pattern.walk();
+            let children: Vec<Node> = pattern.named_children(&mut cursor).collect();
+            children
+                .into_iter()
+                .filter(|c| field_of(*c, "type").is_none())
+                .find_map(|c| pattern_binding(document, c, name))
+        }
+        _ => None,
+    }
+}
+
+/// Whether `node` is a name bound by a pattern in a `let`, `for`, match arm or `is`.
+fn is_binding(node: Node) -> bool {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        match parent.kind() {
+            "field_pattern" | "struct_pattern" | "tuple_pattern" | "tuple_struct_pattern" | "or_pattern" => {
+                if field_of(current, "type").is_some() {
+                    return false;
+                }
+                current = parent;
+            }
+            "let_declaration" | "for_expression" | "match_arm" | "is_expression" => {
+                return field_of(current, "pattern").is_some();
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
+fn collect_declarations(path: &Path, document: &Document, out: &mut Vec<Declaration>) {
+    let root = document.tree.root_node();
+    let mut cursor = root.walk();
+    for item in root.named_children(&mut cursor) {
+        let Some(name) = item.child_by_field_name("name") else { continue };
+        let segments = {
+            let mut parts = Vec::new();
+            dotted_segments(document, name, &mut parts);
+            parts
+        };
+        let last = last_segment(name);
+        match item.kind() {
+            "function_declaration" => {
+                // `fn Teddy.find` is a method of Teddy; `fn regex.ucd.gc_mask` a namespaced function.
+                let owner = (segments.len() > 1)
+                    .then(|| segments[segments.len() - 2].clone())
+                    .filter(|o| o.starts_with(|c: char| c.is_ascii_uppercase()));
+                out.push(Declaration { owner, name: segments.last().cloned().unwrap_or_default(), target: target(path, last) });
+            }
+            "struct_declaration" | "const_declaration" | "layer_declaration" => {
+                out.push(Declaration { owner: None, name: segments.last().cloned().unwrap_or_default(), target: target(path, last) });
+            }
+            "enum_declaration" | "service_declaration" => {
+                let type_name = segments.last().cloned().unwrap_or_default();
+                out.push(Declaration { owner: None, name: type_name.clone(), target: target(path, last) });
+                let Some(body) = item.child_by_field_name("body") else { continue };
+                let mut members = body.walk();
+                for member in body.named_children(&mut members) {
+                    if let Some(member_name) = member.child_by_field_name("name") {
+                        out.push(Declaration {
+                            owner: Some(type_name.clone()),
+                            name: strip_raw(document.text_of(member_name)).to_string(),
+                            target: target(path, member_name),
+                        });
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn workspace(files: &[(&str, &str)]) -> Workspace {
+        let mut w = Workspace::new();
+        for (path, text) in files {
+            w.set(PathBuf::from(path), text.to_string());
+        }
+        w
+    }
+
+    /// The text at each definition of the name that ends at the first `|` in `marked`.
+    fn definitions(files: &[(&str, &str)], marked_path: &str) -> Vec<String> {
+        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
+        let offset = entry.1.find('|').expect("a | marks the cursor");
+        entry.1.remove(offset);
+        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
+        let w = workspace(&refs);
+        w.definition(Path::new(marked_path), offset)
+            .into_iter()
+            .map(|t| {
+                let doc = w.document(&t.path).unwrap();
+                let (line, _) = doc.position(t.start);
+                format!("{}:{}:{}", t.path.display(), line + 1, &doc.text[t.start..t.end])
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_let_binding() {
+        let main = "fn f() -> u64 {\n    let width: u64 = 4\n    width| + 1\n}\n";
+        assert_eq!(definitions(&[("main.blood", main)], "main.blood"), ["main.blood:2:width"]);
+    }
+
+    #[test]
+    fn a_later_let_shadows_an_earlier_one() {
+        let main = "fn f() {\n    let x = 1\n    let x = x + 1\n    x|\n}\n";
+        assert_eq!(definitions(&[("main.blood", main)], "main.blood"), ["main.blood:3:x"]);
+    }
+
+    #[test]
+    fn a_parameter() {
+        let main = "fn ok(rc: i32) needs { Sys } fails { Problem } {\n    if rc| < 0 { fail problem(\"failed\") }\n}\n";
+        assert_eq!(definitions(&[("main.blood", main)], "main.blood"), ["main.blood:1:rc"]);
+    }
+
+    #[test]
+    fn a_function_in_another_file() {
+        let native = "namespace thorn;\nfn ok(rc: i32) needs { Sys } fails { Problem } {}\n";
+        let main = "namespace thorn;\nfn main() {\n    ok|(fd)?\n}\n";
+        assert_eq!(
+            definitions(&[("native.blood", native), ("main.blood", main)], "main.blood"),
+            ["native.blood:2:ok"]
+        );
+    }
+
+    #[test]
+    fn a_type() {
+        let model = "struct Problem { message: str }\n";
+        let main = "fn ok(rc: i32) fails { Problem| } {}\n";
+        assert_eq!(definitions(&[("model.blood", model), ("main.blood", main)], "main.blood"), ["model.blood:1:Problem"]);
+    }
+
+    #[test]
+    fn a_method_called_on_its_type() {
+        let teddy = "fn Teddy.from_strs(needles: [str]) -> Option<Teddy> {}\n";
+        let main = "fn f() {\n    let t = Teddy.from_strs|(needles)\n}\n";
+        assert_eq!(definitions(&[("teddy.blood", teddy), ("main.blood", main)], "main.blood"), ["teddy.blood:1:from_strs"]);
+    }
+
+    #[test]
+    fn an_enum_variant() {
+        let parts = "enum Part { Sym { set: u32 }, Nothing }\n";
+        let main = "fn f() {\n    match p { Part.Sym| { set } => set, _ => 0 }\n}\n";
+        assert_eq!(definitions(&[("parts.blood", parts), ("main.blood", main)], "main.blood"), ["parts.blood:1:Sym"]);
+    }
+
+    #[test]
+    fn a_service_operation() {
+        let native = "extern service Sys {\n    fn status(row: [u8]) = \"thorn_status\";\n}\n";
+        let main = "fn f() needs { Sys } {\n    Sys.status|(row)\n}\n";
+        assert_eq!(definitions(&[("native.blood", native), ("main.blood", main)], "main.blood"), ["native.blood:2:status"]);
+    }
+
+    #[test]
+    fn a_function_through_its_namespace() {
+        let api = "namespace ps;\nfn failure(kind: str, message: str) -> ps.Failure {}\n";
+        let main = "fn f() {\n    let x = ps.failure|(\"NotFound\", \"missing\")\n}\n";
+        assert_eq!(definitions(&[("api.blood", api), ("main.blood", main)], "main.blood"), ["api.blood:2:failure"]);
+    }
+
+    #[test]
+    fn a_pattern_binding() {
+        let main = "fn f() {\n    if id is .Some(v) { return .Some(str_get_utf8(vm.strs, v|)) }\n}\n";
+        assert_eq!(definitions(&[("main.blood", main)], "main.blood"), ["main.blood:2:v"]);
+    }
+
+    #[test]
+    fn a_member_of_a_local_value_is_not_guessed() {
+        let lib = "fn len(s: str) -> u64 {}\n";
+        let main = "fn f(lines: Vec<str>) -> u64 {\n    lines.len|()\n}\n";
+        assert!(definitions(&[("lib.blood", lib), ("main.blood", main)], "main.blood").is_empty());
+    }
+
+    #[test]
+    fn positions_count_utf16_units() {
+        let document = Document::parse("let s = \"café 🚀\"\nx\n".to_string());
+        let rocket = document.text.find('🚀').unwrap();
+        assert_eq!(document.position(rocket), (0, 14));
+        assert_eq!(document.offset(0, 14), rocket);
+        assert_eq!(document.offset(1, 0), document.text.find('x').unwrap());
+    }
+}
+
+/// Indexes the Blood sources `bun run coverage` downloads into grammar/.sources and reports how
+/// many plain calls resolve. Run with `cargo test -- --ignored --nocapture`.
+#[cfg(test)]
+mod real_sources {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn plain_calls_resolve() {
+        let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("../grammar/.sources");
+        for project in ["thorn", "psychoscript/blood"] {
+            let mut workspace = Workspace::new();
+            workspace.load_dir_including_hidden(&sources.join(project));
+            let (mut calls, mut resolved) = (0, 0);
+            let mut unresolved: HashMap<String, usize> = HashMap::new();
+            for (path, document) in &workspace.documents {
+                let mut stack = vec![document.tree.root_node()];
+                while let Some(node) = stack.pop() {
+                    let mut cursor = node.walk();
+                    stack.extend(node.named_children(&mut cursor));
+                    if node.kind() != "call_expression" {
+                        continue;
+                    }
+                    let Some(function) = node.child_by_field_name("function") else { continue };
+                    if function.kind() != "identifier" {
+                        continue;
+                    }
+                    calls += 1;
+                    if workspace.definition(path, function.start_byte()).is_empty() {
+                        *unresolved.entry(document.text_of(function).to_string()).or_default() += 1;
+                    } else {
+                        resolved += 1;
+                    }
+                }
+            }
+            let mut top: Vec<_> = unresolved.into_iter().collect();
+            top.sort_by(|a, b| b.1.cmp(&a.1));
+            println!("{project}: {resolved}/{calls} plain calls resolve; most common misses: {:?}", &top[..top.len().min(8)]);
+        }
+    }
+}

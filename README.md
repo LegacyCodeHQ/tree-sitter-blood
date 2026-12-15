@@ -8,6 +8,7 @@ Editor tooling for the [Blood programming language](https://github.com/anomalyco
 
 - [`grammar/`](grammar): the Tree-sitter grammar and its queries.
 - [`extensions/zed/`](extensions/zed): the Zed extension.
+- [`language-server/`](language-server): the language server.
 
 ## Development
 

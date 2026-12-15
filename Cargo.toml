@@ -1,3 +1,3 @@
 [workspace]
-members = ["grammar"]
+members = ["grammar", "language-server"]
 resolver = "3"

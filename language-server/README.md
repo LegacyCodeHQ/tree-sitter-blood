@@ -1,0 +1,25 @@
+# Blood Language Server
+
+A language server for [Blood](https://github.com/anomalyco/blood), built on the
+Tree-sitter grammar in [`grammar/`](../grammar).
+
+It indexes every `.blood` file in the workspace and supports:
+
+- Go to definition: functions, types, constants, services and layers across
+  files; methods such as `Teddy.from_strs`; enum variants; service operations;
+  and local variables, parameters and pattern bindings.
+
+Blood has no imports, so names resolve across all files in the workspace.
+Members of a local value, such as `lines.len()`, need type information and are
+not resolved yet.
+
+## Development
+
+```sh
+cargo build -p blood-language-server
+cargo test -p blood-language-server
+```
+
+`cargo test -p blood-language-server -- --ignored --nocapture` indexes the
+sources `bun run coverage` downloads into `grammar/.sources` and reports how
+many plain calls resolve.
