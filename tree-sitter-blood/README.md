@@ -9,8 +9,16 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for the
 
 ## Installation
 
+For Node:
+
 ```sh
 npm install tree-sitter @legacycodehq/tree-sitter-blood
+```
+
+For Rust:
+
+```sh
+cargo add tree-sitter tree-sitter-blood
 ```
 
 ## Target
