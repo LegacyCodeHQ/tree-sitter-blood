@@ -60,6 +60,7 @@ export default grammar({
 
     // A `copy` struct is copied freely; other structs are moved.
     struct_declaration: $ => seq(
+      repeat($.attribute),
       optional($.visibility_modifier),
       optional("copy"),
       "struct",
@@ -75,11 +76,32 @@ export default grammar({
     ),
 
     field_declaration: $ => seq(
+      repeat($.attribute),
       optional($.visibility_modifier),
       field("name", $.identifier),
       ":",
       field("type", $._type),
       optional(seq("=", field("default", $._expression))),
+    ),
+
+    // `@inline`, `@overflow(wrap)`, `@derive(std.Json)`,
+    // `@std.Json(omit_empty: true)`.
+    attribute: $ => seq(
+      "@",
+      field("name", choice($.identifier, $.scoped_identifier)),
+      optional(field("arguments", $.arguments)),
+    ),
+
+    arguments: $ => seq(
+      "(",
+      optional(sep1(choice($._expression, $.named_argument), ",")),
+      ")",
+    ),
+
+    named_argument: $ => seq(
+      field("name", $.identifier),
+      ":",
+      field("value", $._expression),
     ),
 
     // Only the expressions that field defaults use so far.
