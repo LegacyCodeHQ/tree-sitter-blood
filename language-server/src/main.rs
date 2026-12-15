@@ -8,9 +8,9 @@ use std::str::FromStr;
 
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification as _};
-use lsp_types::request::{GotoDefinition, References, Request as _};
+use lsp_types::request::{DocumentHighlightRequest, GotoDefinition, References, Request as _};
 use lsp_types::{
-    GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
+    DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 
@@ -28,6 +28,7 @@ pub fn capabilities() -> ServerCapabilities {
         text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
         definition_provider: Some(OneOf::Left(true)),
         references_provider: Some(OneOf::Left(true)),
+        document_highlight_provider: Some(OneOf::Left(true)),
         ..ServerCapabilities::default()
     }
 }
@@ -88,6 +89,12 @@ fn handle_request(workspace: &Workspace, request: Request) -> Response {
             let result = serde_json::from_value::<GotoDefinitionParams>(request.params)
                 .ok()
                 .and_then(|params| definition(workspace, params));
+            Response::new_ok(request.id, result)
+        }
+        DocumentHighlightRequest::METHOD => {
+            let result = serde_json::from_value::<DocumentHighlightParams>(request.params)
+                .ok()
+                .map(|params| highlights(workspace, params));
             Response::new_ok(request.id, result)
         }
         References::METHOD => {
@@ -153,6 +160,24 @@ fn references(workspace: &Workspace, params: ReferenceParams) -> Vec<Location> {
         .collect();
     eprintln!("references at {}:{}:{}: {} found", path.display(), position.position.line + 1, position.position.character + 1, found.len());
     found
+}
+
+fn highlights(workspace: &Workspace, params: DocumentHighlightParams) -> Vec<DocumentHighlight> {
+    let position = params.text_document_position_params;
+    let Some(path) = path_of(&position.text_document.uri) else { return vec![] };
+    let Some(document) = workspace.document(&path) else { return vec![] };
+    let offset = document.offset(position.position.line, position.position.character);
+    let declarations = workspace.definition(&path, offset);
+    workspace
+        .highlights(&path, offset)
+        .into_iter()
+        .filter_map(|target| {
+            let range = location(workspace, &target)?.range;
+            // The declaration is where the name is written; the rest read it.
+            let kind = if declarations.contains(&target) { DocumentHighlightKind::WRITE } else { DocumentHighlightKind::READ };
+            Some(DocumentHighlight { range, kind: Some(kind) })
+        })
+        .collect()
 }
 
 fn handle_notification(workspace: &mut Workspace, notification: Notification) {
@@ -231,6 +256,12 @@ mod tests {
         let Message::Response(uses) = client.receiver.recv().unwrap() else { panic!("expected a response") };
         assert_eq!(uses.response_result.unwrap(), json!([{ "uri": main,
             "range": { "start": { "line": 2, "character": 4 }, "end": { "line": 2, "character": 6 } } }]));
+
+        client.sender.send(request(5, "textDocument/documentHighlight", json!({
+            "textDocument": { "uri": native }, "position": { "line": 1, "character": 7 } }))).unwrap();
+        let Message::Response(marks) = client.receiver.recv().unwrap() else { panic!("expected a response") };
+        assert_eq!(marks.response_result.unwrap(), json!([
+            { "range": { "start": { "line": 1, "character": 6 }, "end": { "line": 1, "character": 8 } }, "kind": 3 }]));
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();

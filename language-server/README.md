@@ -10,6 +10,8 @@ It indexes every `.blood` file in the workspace and supports:
   and local variables, parameters and pattern bindings.
 - Find references: every use of a name that resolves to the same declaration,
   across the workspace for top-level names and within scope for locals.
+- Document highlight: the uses of the name under the cursor in the current
+  file, with its declaration marked as a write.
 
 Blood has no imports, so names resolve across all files in the workspace.
 Members of a local value, such as `lines.len()`, need type information and are

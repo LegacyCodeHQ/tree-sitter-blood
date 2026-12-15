@@ -135,6 +135,16 @@ impl Workspace {
     /// Every use of the name at `offset` in `path`: each name in the workspace that resolves to
     /// the same declaration, and the declaration itself when `include_declaration` is set.
     pub fn references(&self, path: &Path, offset: usize, include_declaration: bool) -> Vec<Target> {
+        self.find_uses(path, offset, include_declaration, false)
+    }
+
+    /// The uses of the name at `offset` within `path` itself, its declaration included, for an
+    /// editor to highlight as the cursor moves.
+    pub fn highlights(&self, path: &Path, offset: usize) -> Vec<Target> {
+        self.find_uses(path, offset, true, true)
+    }
+
+    fn find_uses(&self, path: &Path, offset: usize, include_declaration: bool, this_file_only: bool) -> Vec<Target> {
         let Some(document) = self.documents.get(path) else { return vec![] };
         let Some(node) = name_at(document, offset) else { return vec![] };
         let declarations = self.declarations();
@@ -145,6 +155,9 @@ impl Workspace {
         let name = strip_raw(document.text_of(node));
         let mut found = Vec::new();
         for (other_path, other) in &self.documents {
+            if this_file_only && other_path != path {
+                continue;
+            }
             let mut stack = vec![other.tree.root_node()];
             while let Some(candidate) = stack.pop() {
                 let mut cursor = candidate.walk();
@@ -656,6 +669,24 @@ mod tests {
         let main = "fn problem(message: str) -> Problem| { Problem { message } }\n";
         let files = [("model.blood", model), ("main.blood", main)];
         assert_eq!(references(&files, "main.blood", true), ["main.blood:1:29", "main.blood:1:39", "model.blood:1:8"]);
+    }
+
+    #[test]
+    fn highlights_stay_in_the_current_file() {
+        let native = "fn ok(rc: i32) {}\n";
+        let main = "fn main(fd: u64) {\n    ok(fd)?\n    ok(f|d)?\n}\n";
+        let mut w = workspace(&[("native.blood", native), ("main.blood", &main.replace('|', ""))]);
+        let offset = main.find('|').unwrap();
+        let spans: Vec<(usize, usize)> = w
+            .highlights(Path::new("main.blood"), offset)
+            .into_iter()
+            .map(|t| { assert_eq!(t.path, Path::new("main.blood")); (t.start, t.end) })
+            .collect();
+        let text = w.document(Path::new("main.blood")).unwrap().text.clone();
+        assert_eq!(spans.iter().map(|&(s, e)| &text[s..e]).collect::<Vec<_>>(), ["fd", "fd", "fd"]);
+        w.set(PathBuf::from("other.blood"), "fn g() { ok(1) }\n".to_string());
+        let ok = text.find("ok").unwrap();
+        assert_eq!(w.highlights(Path::new("main.blood"), ok).len(), 2);
     }
 
     #[test]
