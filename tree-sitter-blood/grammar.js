@@ -37,6 +37,18 @@ const PREC = {
 // One or more `rule`s separated by `separator`.
 const sep1 = (rule, separator) => seq(rule, repeat(seq(separator, rule)));
 
+// `fn name(params) -> T needs { … } fails { … } requires …`, shared by declarations, which add a
+// body, and signatures, which end in `;`.
+const functionHeader = $ => [
+  "fn",
+  field("name", choice($.identifier, $.scoped_identifier)),
+  field("parameters", $.parameters),
+  optional(seq("->", field("return_type", $._type))),
+  optional(field("needs", $.needs_clause)),
+  optional(field("fails", $.fails_clause)),
+  optional(field("requires", $.requires_clause)),
+];
+
 export default grammar({
   name: "blood",
 
@@ -142,13 +154,7 @@ export default grammar({
     // In a service; also a function header ending in `;` in a snippet, which may
     // carry `needs`, `fails` and `requires` like a declaration.
     function_signature: $ => seq(
-      "fn",
-      field("name", choice($.identifier, $.scoped_identifier)),
-      field("parameters", $.parameters),
-      optional(seq("->", field("return_type", $._type))),
-      optional(field("needs", $.needs_clause)),
-      optional(field("fails", $.fails_clause)),
-      optional(field("requires", $.requires_clause)),
+      ...functionHeader($),
       optional(seq("=", field("symbol", $.string_literal))),
       ";",
     ),
@@ -181,13 +187,7 @@ export default grammar({
     function_declaration: $ => seq(
       repeat($.attribute),
       optional($.visibility_modifier),
-      "fn",
-      field("name", choice($.identifier, $.scoped_identifier)),
-      field("parameters", $.parameters),
-      optional(seq("->", field("return_type", $._type))),
-      optional(field("needs", $.needs_clause)),
-      optional(field("fails", $.fails_clause)),
-      optional(field("requires", $.requires_clause)),
+      ...functionHeader($),
       field("body", $.block),
     ),
 
