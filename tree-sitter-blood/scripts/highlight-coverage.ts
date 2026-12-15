@@ -6,26 +6,11 @@
 // highlighted when some capture's node contains it. Prints the token kinds that are never
 // highlighted, grouped by token and parent, and the node types the query never names.
 
-import { readdirSync, lstatSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import Parser from "tree-sitter";
-import Blood from "../bindings/node/index.js";
+import { Blood, Parser, parser } from "./parser.ts";
+import { bloodFiles, cache, root } from "./sources.ts";
 
-const root = join(import.meta.dir, "..");
-const cache = join(root, ".sources");
-
-function bloodFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    if (name === ".git") return [];
-    const path = join(dir, name);
-    const stat = lstatSync(path);
-    if (stat.isDirectory()) return bloodFiles(path);
-    return stat.isFile() && name.endsWith(".blood") ? [path] : [];
-  });
-}
-
-const parser = new Parser();
-parser.setLanguage(Blood as any);
 const queryText = readFileSync(join(root, "queries/highlights.scm"), "utf8");
 const query = new Parser.Query(Blood as any, queryText);
 

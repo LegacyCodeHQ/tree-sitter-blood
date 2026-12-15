@@ -5,16 +5,14 @@
 //
 // The sources are cloned into .sources/ at the commits the README names.
 
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { bloodFiles, cache, root } from "./sources.ts";
 
 const SOURCES = [
   { name: "thorn", url: "https://github.com/anomalyco/thorn.git", commit: "e651075e31c20bc87c402102bf022fc34927e4a2", dir: "." },
   { name: "psychoscript", url: "https://github.com/anomalyco/psychoscript.git", commit: "b0457eb710dd5cb78836fdbbce3c3bd837646437", dir: "blood" },
 ];
-
-const root = join(import.meta.dir, "..");
-const cache = join(root, ".sources");
 
 function run(cmd: string[], cwd = root) {
   const result = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
@@ -35,17 +33,6 @@ function checkout(source: (typeof SOURCES)[number]) {
     if (!result.ok) throw new Error(`${cmd.join(" ")}: ${result.err}`);
   }
   return dest;
-}
-
-function bloodFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    if (name === ".git") return [];
-    const path = join(dir, name);
-    const stat = lstatSync(path);
-    if (stat.isDirectory()) return bloodFiles(path);
-    if (!stat.isFile()) return [];
-    return name.endsWith(".blood") ? [path] : [];
-  });
 }
 
 type Node = { type: string; start: [number, number]; end: [number, number]; children: Node[]; hasError: boolean };

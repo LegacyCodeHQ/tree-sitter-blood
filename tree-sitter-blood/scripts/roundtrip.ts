@@ -8,26 +8,10 @@
 // sources are in .sources/, and rebuild the Node binding after changing the grammar
 // (`npx node-gyp rebuild`).
 
-import { readdirSync, lstatSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import Parser from "tree-sitter";
-import Blood from "../bindings/node/index.js";
-
-const root = join(import.meta.dir, "..");
-const cache = join(root, ".sources");
-
-function bloodFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    if (name === ".git") return [];
-    const path = join(dir, name);
-    const stat = lstatSync(path);
-    if (stat.isDirectory()) return bloodFiles(path);
-    return stat.isFile() && name.endsWith(".blood") ? [path] : [];
-  });
-}
-
-const parser = new Parser();
-parser.setLanguage(Blood as any);
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { Parser, parser } from "./parser.ts";
+import { bloodFiles, cache } from "./sources.ts";
 
 let failures = 0;
 const files = bloodFiles(cache);

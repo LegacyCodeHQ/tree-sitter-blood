@@ -5,13 +5,9 @@
 // Where two readings parse, tree-sitter picks one. Each check below matches a tree that the
 // right choice never builds. Rebuild the Node binding first (`npx node-gyp rebuild`).
 
-import { readdirSync, lstatSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import Parser from "tree-sitter";
-import Blood from "../bindings/node/index.js";
-const root = join(import.meta.dir, "..");
-const files = (d: string): string[] => readdirSync(d).flatMap(n => { if (n === ".git") return []; const p = join(d, n); const s = lstatSync(p); return s.isDirectory() ? files(p) : n.endsWith(".blood") && s.isFile() ? [p] : []; });
-const parser = new Parser(); parser.setLanguage(Blood as any);
+import { readFileSync } from "node:fs";
+import { Blood, Parser, parser } from "./parser.ts";
+import { bloodFiles, cache } from "./sources.ts";
 const checks: Record<string, string> = {
   "call on an `is` result": "(call_expression function: (is_expression)) @x",
   "member access on an `is` result": "(member_expression value: (is_expression)) @x",
@@ -95,7 +91,7 @@ function sameLineSplits(tree: Parser.Tree, src: string, path: string, out: strin
     }
   }
 }
-for (const path of files(join(root, ".sources"))) {
+for (const path of bloodFiles(cache)) {
   const src = readFileSync(path, "utf8");
   const tree = parser.parse((i: number) => src.slice(i, i + 4096));
   sameLineSplits(tree, src, path, (hits["two statements on one line without ;"] ??= []));
