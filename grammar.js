@@ -71,7 +71,36 @@ export default grammar({
       $.function_declaration,
       $.test_declaration,
       $.service_declaration,
+      $.layer_declaration,
     ),
+
+    // A layer implements a service: `layer ps.NoHost: ps.Host { fn … }`. It
+    // may need other services, and `()` marks one that keeps state in `let`s:
+    // `layer ps.CodeStoreMem(): ps.CodeStore { let state = …; fn … }`.
+    // `layer Machine = { std.sys.Host, Sys }` names a group of layers.
+    layer_declaration: $ => seq(
+      optional($.visibility_modifier),
+      "layer",
+      field("name", $._type_name),
+      choice(
+        seq(
+          optional(field("parameters", $.parameters)),
+          ":",
+          field("service", $._type_name),
+          optional(field("needs", $.needs_clause)),
+          field("body", $.layer_body),
+        ),
+        seq("=", field("value", $.layer_list)),
+      ),
+    ),
+
+    layer_body: $ => seq(
+      "{",
+      repeat(seq(choice($.let_declaration, $.function_declaration), optional(";"))),
+      "}",
+    ),
+
+    layer_list: $ => seq("{", sep1($._type_name, ","), "}"),
 
     // `service ps.Host { fn call(…) -> ps.Return; }` declares the operations
     // a layer implements. An `extern service` binds each one to a C symbol:
