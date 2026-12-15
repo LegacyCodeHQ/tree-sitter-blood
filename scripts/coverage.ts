@@ -126,7 +126,10 @@ function measure(path: string) {
     code++;
     count += recognized[i];
   });
-  return { path, code, recognized: count, clean: !tree.hasError };
+  // The tree prints a MISSING node as an ordinary zero-width node; only the summary line after it
+  // names it, so a file with one is not clean even when every byte is recognized.
+  const summaryHasError = output.split("\n").some(line => !/^[\s(]/.test(line) && /\((ERROR|MISSING)/.test(line));
+  return { path, code, recognized: count, clean: !tree.hasError && !summaryHasError };
 }
 
 const percent = (part: number, whole: number) => `${whole ? ((100 * part) / whole).toFixed(1) : "100.0"}%`;
