@@ -995,14 +995,19 @@ mod tests {
         w
     }
 
-    /// The text at each definition of the name that ends at the first `|` in `marked`.
-    fn definitions(files: &[(&str, &str)], marked_path: &str) -> Vec<String> {
+    /// A workspace of `files` with the `|` in `marked_path` removed, and the cursor offset it marked.
+    fn marked(files: &[(&str, &str)], marked_path: &str) -> (Workspace, usize) {
         let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
         let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
         let offset = entry.1.find('|').expect("a | marks the cursor");
         entry.1.remove(offset);
         let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-        let w = workspace(&refs);
+        (workspace(&refs), offset)
+    }
+
+    /// The text at each definition of the name that ends at the first `|` in `marked`.
+    fn definitions(files: &[(&str, &str)], marked_path: &str) -> Vec<String> {
+        let (w, offset) = marked(files, marked_path);
         w.definition(Path::new(marked_path), offset)
             .into_iter()
             .map(|t| {
@@ -1091,12 +1096,7 @@ mod tests {
 
     /// Each reference to the name at the `|` in `marked_path`, as `file:line:column`.
     fn references(files: &[(&str, &str)], marked_path: &str, include_declaration: bool) -> Vec<String> {
-        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
-        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
-        let offset = entry.1.find('|').expect("a | marks the cursor");
-        entry.1.remove(offset);
-        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-        let w = workspace(&refs);
+        let (w, offset) = marked(files, marked_path);
         let mut found: Vec<(String, u32, u32)> = w
             .references(Path::new(marked_path), offset, include_declaration)
             .into_iter()
@@ -1160,12 +1160,8 @@ mod tests {
 
     /// The completions at the `|` in `marked_path`, as `label:kind`, sorted.
     fn completions(files: &[(&str, &str)], marked_path: &str) -> Vec<String> {
-        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
-        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
-        let offset = entry.1.find('|').expect("a | marks the cursor");
-        entry.1.remove(offset);
-        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-        let mut found: Vec<String> = workspace(&refs)
+        let (w, offset) = marked(files, marked_path);
+        let mut found: Vec<String> = w
             .completions(Path::new(marked_path), offset)
             .into_iter()
             .map(|c| format!("{}:{:?}", c.label, c.kind))
@@ -1233,12 +1229,8 @@ mod tests {
 
     /// The hover text for the name at the `|` in `marked_path`.
     fn hover(files: &[(&str, &str)], marked_path: &str) -> Option<String> {
-        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
-        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
-        let offset = entry.1.find('|').expect("a | marks the cursor");
-        entry.1.remove(offset);
-        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-        workspace(&refs).hover(Path::new(marked_path), offset)
+        let (w, offset) = marked(files, marked_path);
+        w.hover(Path::new(marked_path), offset)
     }
 
     #[test]
