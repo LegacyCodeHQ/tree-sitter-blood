@@ -921,7 +921,28 @@
         },
         {
           "type": "SYMBOL",
+          "name": "scope_statement"
+        },
+        {
+          "type": "SYMBOL",
           "name": "expression_statement"
+        }
+      ]
+    },
+    "scope_statement": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "scope"
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "block"
+          }
         }
       ]
     },
@@ -1084,6 +1105,10 @@
           {
             "type": "SYMBOL",
             "name": "provide_expression"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "fork_expression"
           },
           {
             "type": "SYMBOL",
@@ -1574,6 +1599,23 @@
           }
         ]
       }
+    },
+    "fork_expression": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "fork"
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "block"
+          }
+        }
+      ]
     },
     "is_expression": {
       "type": "PREC_LEFT",
@@ -2551,6 +2593,10 @@
         {
           "type": "SYMBOL",
           "name": "provide_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "fork_expression"
         },
         {
           "type": "SYMBOL",

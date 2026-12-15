@@ -199,7 +199,16 @@ export default grammar({
     // `let _ = { a; b }` takes the last expression's value.
     block: $ => seq("{", repeat(seq($._statement, optional(";"))), "}"),
 
-    _statement: $ => choice($.let_declaration, $.defer_statement, $.expression_statement),
+    _statement: $ => choice(
+      $.let_declaration,
+      $.defer_statement,
+      $.scope_statement,
+      $.expression_statement,
+    ),
+
+    // `scope { let t = fork { … }; t.join_ok() }`: concurrent work started
+    // with `fork` stays inside the scope. Always a statement in the sources.
+    scope_statement: $ => seq("scope", field("body", $.block)),
 
     // `defer { casket.close_fd(fd) }`. The uses suggest cleanup when the scope
     // exits: closing a lock, restoring a signal mask. Always a statement.
@@ -229,6 +238,7 @@ export default grammar({
       $.match_expression,
       $.try_expression,
       $.provide_expression,
+      $.fork_expression,
       $.block,
     )),
 
@@ -319,6 +329,10 @@ export default grammar({
     // `fail problem("…")` fails with an error from the function's `fails`
     // list.
     fail_expression: $ => prec.right(seq("fail", $._expression)),
+
+    // `fork { … }` runs the block in a worker and gives a handle, read later
+    // with `t.join_ok()`.
+    fork_expression: $ => seq("fork", field("body", $.block)),
 
     // `x is .Some(v)` tests a value against a pattern and binds its names.
     // It binds tighter than `&&`: `known is .Null && !refresh`.
@@ -499,6 +513,7 @@ export default grammar({
       $.assert_expression,
       $.try_expression,
       $.provide_expression,
+      $.fork_expression,
       $.fail_expression,
       $.call_expression,
       $.propagate_expression,
