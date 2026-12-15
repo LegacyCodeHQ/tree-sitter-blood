@@ -58,19 +58,34 @@ export default grammar({
     // `assert` followed by a value is an assertion; alone, as in
     // `f(a, assert, b)`, it is a name.
     [$._expression, $.assert_expression],
+    // `let X {` begins a struct pattern, or a `let` without a value followed by a
+    // block. Struct patterns take dynamic precedence.
+    [$.let_declaration, $._type_name],
     // `x is .Some(` continues the pattern or calls the `is` result.
     [$._pattern, $.tuple_struct_pattern],
   ],
 
   rules: {
     source_file: $ => choice(
-      seq(optional($.namespace_declaration), repeat($._declaration)),
+      seq(optional($.namespace_declaration), repeat(choice($._declaration, $._fragment))),
       $.manifest,
     ),
 
+    // Fragments that are not valid at the top of a Blood file but appear in editor snippets,
+    // such as a language server's hover text: `let alphabet: str`, `fn ok(rc: i32);`,
+    // `keys: Vec<str>` or an expression. Like tree-sitter-rust, the grammar accepts them so
+    // the snippets highlight; the compiler, not the grammar, rejects them in real code.
+    _fragment: $ => choice(
+      seq($.let_declaration, optional(";")),
+      seq($.expression_statement, optional(";")),
+      $.function_signature,
+      $.field_declaration,
+    ),
+
     // `package.blood` and `workspace.blood` hold one value, such as
-    // `Package { name: "thorn" … }`, and no namespace.
-    manifest: $ => $.struct_expression,
+    // `Package { name: "thorn" … }`, and no namespace. Preferred over reading
+    // that value as a top-level expression fragment.
+    manifest: $ => prec(1, $.struct_expression),
 
     _declaration: $ => choice(
       $.const_declaration,
@@ -124,11 +139,16 @@ export default grammar({
 
     service_body: $ => seq("{", repeat($.function_signature), "}"),
 
+    // In a service; also a function header ending in `;` in a snippet, which may
+    // carry `needs`, `fails` and `requires` like a declaration.
     function_signature: $ => seq(
       "fn",
-      field("name", $.identifier),
+      field("name", choice($.identifier, $.scoped_identifier)),
       field("parameters", $.parameters),
       optional(seq("->", field("return_type", $._type))),
+      optional(field("needs", $.needs_clause)),
+      optional(field("fails", $.fails_clause)),
+      optional(field("requires", $.requires_clause)),
       optional(seq("=", field("symbol", $.string_literal))),
       ";",
     ),
@@ -173,7 +193,8 @@ export default grammar({
 
     // A precondition: `-> u64 requires from <= d.len`. The sources never
     // combine it with `needs` or `fails`, so its place after them is a guess.
-    requires_clause: $ => seq("requires", $._expression),
+    // Above assignment, so in a signature `requires x = "symbol"` ends the clause at `=`.
+    requires_clause: $ => prec(PREC.assign + 1, seq("requires", $._expression)),
 
     // Typed effects. A function declares the services it requires, such as
     // `std.sys.Clock`, and the errors it can fail with.
@@ -225,9 +246,12 @@ export default grammar({
       "let",
       field("pattern", choice($.identifier, $.wildcard_pattern, $.tuple_pattern, $.struct_pattern)),
       optional(seq(":", field("type", $._type))),
-      "=",
-      field("value", $._expression),
-      optional(seq("else", field("alternative", $.block))),
+      // Every `let` in the sources has a value; snippets such as hover text omit it.
+      optional(seq(
+        "=",
+        field("value", $._expression),
+        optional(seq("else", field("alternative", $.block))),
+      )),
     ),
 
     // A statement that ends with a block, such as an `if`, ends at its `}`:

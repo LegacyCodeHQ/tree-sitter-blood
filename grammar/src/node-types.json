@@ -3742,12 +3742,36 @@
     "type": "function_signature",
     "named": true,
     "fields": {
+      "fails": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "fails_clause",
+            "named": true
+          }
+        ]
+      },
       "name": {
         "multiple": false,
         "required": true,
         "types": [
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "scoped_identifier",
+            "named": true
+          }
+        ]
+      },
+      "needs": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "needs_clause",
             "named": true
           }
         ]
@@ -3758,6 +3782,16 @@
         "types": [
           {
             "type": "parameters",
+            "named": true
+          }
+        ]
+      },
+      "requires": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "requires_clause",
             "named": true
           }
         ]
@@ -4963,7 +4997,7 @@
       },
       "value": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "assert_expression",
@@ -8374,11 +8408,27 @@
           "named": true
         },
         {
+          "type": "expression_statement",
+          "named": true
+        },
+        {
+          "type": "field_declaration",
+          "named": true
+        },
+        {
           "type": "function_declaration",
           "named": true
         },
         {
+          "type": "function_signature",
+          "named": true
+        },
+        {
           "type": "layer_declaration",
+          "named": true
+        },
+        {
+          "type": "let_declaration",
           "named": true
         },
         {
