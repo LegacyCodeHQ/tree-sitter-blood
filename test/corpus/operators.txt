@@ -105,3 +105,81 @@ fn f() {
 --------------------------------------------------------------------------------
 
 (source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (let_declaration pattern: (identifier) value: (binary_expression left: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments)) right: (string_literal))))))
+
+================================================================================
+Assignment
+================================================================================
+
+fn f() {
+    group = g.group.clone()
+    spec.purpose = ps.Purpose.Plan
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (assignment_expression
+          left: (identifier)
+          right: (call_expression
+            function: (member_expression
+              value: (member_expression
+                value: (identifier)
+                member: (identifier))
+              member: (identifier))
+            arguments: (arguments))))
+      (expression_statement
+        (assignment_expression
+          left: (member_expression
+            value: (identifier)
+            member: (identifier))
+          right: (member_expression
+            value: (member_expression
+              value: (identifier)
+              member: (identifier))
+            member: (identifier)))))))
+
+================================================================================
+Compound assignment
+================================================================================
+
+fn f() {
+    i += 1
+    m.live_count -= 1u64
+    s ^= s << 13u64
+    ascii_lo |= 1u64 << c;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (member_expression
+            value: (identifier)
+            member: (identifier))
+          right: (integer_literal)))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (identifier)
+            right: (integer_literal))))
+      (expression_statement
+        (compound_assignment_expression
+          left: (identifier)
+          right: (binary_expression
+            left: (integer_literal)
+            right: (identifier)))))))

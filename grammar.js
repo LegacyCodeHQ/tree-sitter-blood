@@ -16,6 +16,7 @@ const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 // never mix `&`, `^` or `|` with comparisons, or `??` with other operators,
 // without parentheses; those levels follow Rust, with `??` loosest.
 const PREC = {
+  assign: 0,
   coalesce: 1,
   or: 2,
   and: 3,
@@ -185,6 +186,8 @@ export default grammar({
       $.unary_expression,
       $.binary_expression,
       $.parenthesized_expression,
+      $.assignment_expression,
+      $.compound_assignment_expression,
       $.member_expression,
       $.struct_expression,
       $.return_expression,
@@ -280,6 +283,21 @@ export default grammar({
     },
 
     parenthesized_expression: $ => seq("(", $._expression, ")"),
+
+    // Assignment is an expression because match arms use it:
+    // `.Ok(id) => prog_id = id`.
+    assignment_expression: $ => prec.right(PREC.assign, seq(
+      field("left", $._expression),
+      "=",
+      field("right", $._expression),
+    )),
+
+    // The sources use `+=`, `-=`, `|=` and `^=`.
+    compound_assignment_expression: $ => prec.right(PREC.assign, seq(
+      field("left", $._expression),
+      field("operator", choice("+=", "-=", "|=", "^=")),
+      field("right", $._expression),
+    )),
 
     // `[]` initializes a `Vec` or a slice. Elements come with more
     // expressions.
