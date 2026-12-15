@@ -221,3 +221,17 @@ fn f() {
 --------------------------------------------------------------------------------
 
 (source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (assert_expression (is_expression value: (call_expression function: (member_expression value: (identifier) member: (identifier)) arguments: (arguments (string_literal (string_content)) (integer_literal))) pattern: (struct_pattern type: (scoped_type_identifier scope: (identifier) name: (type_identifier)) (field_pattern name: (identifier) pattern: (string_literal (string_content))))))))))
+
+================================================================================
+Is pattern with a dotted path before a block
+================================================================================
+
+fn f() {
+    if c == 10 && p.literal_newline_at is std.Option.None {
+        p.literal_newline_at = std.Option.Some { value: at };
+    };
+}
+
+--------------------------------------------------------------------------------
+
+(source_file (function_declaration name: (identifier) parameters: (parameters) body: (block (expression_statement (if_expression condition: (binary_expression left: (binary_expression left: (identifier) right: (integer_literal)) right: (is_expression value: (member_expression value: (identifier) member: (identifier)) pattern: (scoped_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (identifier)))) consequence: (block (expression_statement (assignment_expression left: (member_expression value: (identifier) member: (identifier)) right: (struct_expression name: (scoped_type_identifier scope: (scoped_identifier scope: (identifier) name: (identifier)) name: (type_identifier)) body: (field_initializer_list (field_initializer name: (identifier) value: (identifier))))))))))))

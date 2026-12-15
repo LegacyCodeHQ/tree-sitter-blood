@@ -413,12 +413,14 @@ export default grammar({
     // whitespace. A dot after whitespace starts a variant such as `.None`.
     _dot: _ => alias(token.immediate(prec(1, ".")), "."),
 
-    // `regex.ucd`: the left side holds the outer names.
-    scoped_identifier: $ => seq(
+    // `regex.ucd`: the left side holds the outer names. Each level adds dynamic
+    // precedence, so where both readings parse, `x is std.Option.None` keeps
+    // the whole path as its pattern instead of `(x is std.Option).None`.
+    scoped_identifier: $ => prec.dynamic(1, seq(
       field("scope", choice($.identifier, $.scoped_identifier)),
       $._dot,
       field("name", $.identifier),
-    ),
+    )),
 
     // `priv` hides a declaration or field from other packages; it stays
     // visible to every file in its own package.
