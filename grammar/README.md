@@ -3,8 +3,15 @@
 A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for the
 [Blood programming language](https://github.com/anomalyco/blood).
 
-> **Work in progress.** Blood's compiler and language docs are not public yet.
-> The grammar recognizes only part of Blood's syntax. It is not published.
+> **Preview.** Blood's compiler and language docs are not public yet. The
+> grammar recognizes the syntax Blood's own code uses (see Target below), and
+> will be checked against the compiler once it ships.
+
+## Installation
+
+```sh
+npm install tree-sitter @legacycodehq/tree-sitter-blood
+```
 
 ## Target
 
