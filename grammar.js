@@ -60,10 +60,14 @@ export default grammar({
   ],
 
   rules: {
-    source_file: $ => seq(
-      optional($.namespace_declaration),
-      repeat($._declaration),
+    source_file: $ => choice(
+      seq(optional($.namespace_declaration), repeat($._declaration)),
+      $.manifest,
     ),
+
+    // `package.blood` and `workspace.blood` hold one value, such as
+    // `Package { name: "thorn" … }`, and no namespace.
+    manifest: $ => $.struct_expression,
 
     _declaration: $ => choice(
       $.const_declaration,
