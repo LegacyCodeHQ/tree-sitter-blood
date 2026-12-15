@@ -1,16 +1,40 @@
 name: blood-language-server release
 
-# Push a tag such as `blood-language-server/v0.0.1` to build the server for each platform and publish
-# the archives as a GitHub pre-release. The Zed extension downloads them by these names.
+# Push a tag such as `blood-language-server/v0.0.1` to release the language server, from the
+# same commit, to:
+# - crates.io: blood-language-server, deployed to the `blood-language-server-crates-io`
+#   environment, for `cargo install blood-language-server`
+# - GitHub: a pre-release with a binary archive for each platform. The Zed extension downloads
+#   them by these names.
+# crates.io trusts this workflow file and that environment by name, so no token is stored.
+# Renaming either breaks publishing until crates.io is updated.
 on:
   push:
     tags: ['blood-language-server/v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the tag matches the crate version
+        id: version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#blood-language-server/v}"
+          version=$(grep -m1 '^version = ' blood-language-server/Cargo.toml | cut -d '"' -f2)
+          test "$version" = "$tag" || { echo "tag $tag does not match version $version"; exit 1; }
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+      - run: cargo test --locked -p blood-language-server
+
   build:
+    needs: verify
     strategy:
       fail-fast: true
       matrix:
@@ -23,12 +47,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - name: Check the tag matches the crate version
-        shell: bash
-        run: |
-          version=$(grep -m1 '^version = ' blood-language-server/Cargo.toml | cut -d '"' -f2)
-          test "${GITHUB_REF_NAME}" = "blood-language-server/v${version}" \
-            || { echo "tag ${GITHUB_REF_NAME} does not match version ${version}"; exit 1; }
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked -p blood-language-server --target ${{ matrix.target }}
       - name: Package
@@ -48,20 +66,46 @@ jobs:
           name: blood-language-server-${{ matrix.target }}
           path: blood-language-server-${{ matrix.target }}.*
 
-  release:
-    needs: build
+  # Publishes only after every platform builds, so crates.io never gets a version GitHub lacks.
+  publish-crates-io:
+    needs: [verify, build]
     runs-on: ubuntu-latest
+    environment:
+      name: blood-language-server-crates-io
+      url: https://crates.io/crates/blood-language-server/${{ needs.verify.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
+      - uses: actions/checkout@v6
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish to crates.io
+        working-directory: blood-language-server
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+
+  github-release:
+    needs: [verify, build, publish-crates-io]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           path: assets
           merge-multiple: true
-      - name: Publish a pre-release
+      - name: Create the GitHub pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        shell: bash
         run: |
-          gh release create "$GITHUB_REF_NAME" assets/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --prerelease \
-            --title "blood-language-server ${GITHUB_REF_NAME#blood-language-server/v} (preview)" \
-            --notes "A preview of the Blood language server. Blood's compiler is not public yet, so the server works from the Tree-sitter grammar alone."
+          notes="A preview of the Blood language server. Blood's compiler is not public yet, so the server works from the Tree-sitter grammar alone.
+
+          - Binaries: the archives below, for macOS, Linux and Windows
+          - crates.io: [blood-language-server $VERSION](https://crates.io/crates/blood-language-server/$VERSION), \`cargo install blood-language-server\`"
+          gh release create "$GITHUB_REF_NAME" assets/* --verify-tag --prerelease \
+            --title "blood-language-server $VERSION (preview)" --notes "$notes"

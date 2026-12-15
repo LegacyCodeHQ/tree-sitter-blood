@@ -26,12 +26,27 @@ Members of a local value, such as `vm.heap.objs`, resolve through the declared
 types of the local and each field; library types such as `Vec` are not in the
 workspace and do not resolve.
 
+## Installation
+
+```sh
+cargo install blood-language-server
+```
+
+Or download a binary for macOS, Linux or Windows from the repository's GitHub
+releases. The Zed extension downloads it for you.
+
 ## Releases
 
-This is a preview, versioned `0.0.x`. Pushing a tag such as
-`blood-language-server/v0.0.1`, matching the version in `Cargo.toml`, builds the
-server for macOS, Linux and Windows and publishes the archives as a GitHub
-pre-release named `blood-language-server-<target>.tar.gz` (`.zip` on Windows).
+This is a preview, versioned `0.0.x`. One tag, such as
+`blood-language-server/v0.0.1`, matching the version in `Cargo.toml`, runs
+`.github/workflows/blood-language-server-release.yml`, which tests the server,
+builds it for each platform, and then:
+
+- publishes it to crates.io, as the `blood-language-server-crates-io`
+  deployment, through trusted publishing
+- creates the GitHub pre-release `blood-language-server <version> (preview)`
+  with an archive per platform, named `blood-language-server-<target>.tar.gz`
+  (`.zip` on Windows)
 
 ## Development
 
