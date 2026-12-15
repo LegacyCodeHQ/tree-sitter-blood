@@ -65,7 +65,15 @@ export default grammar({
       repeat($._declaration),
     ),
 
-    _declaration: $ => choice($.struct_declaration, $.function_declaration),
+    _declaration: $ => choice($.struct_declaration, $.function_declaration, $.test_declaration),
+
+    // `test "name" { … }`. One fuzz test takes a parameter: `(seed: u64)`.
+    test_declaration: $ => seq(
+      "test",
+      field("name", $.string_literal),
+      optional(field("parameters", $.parameters)),
+      field("body", $.block),
+    ),
 
     // `fn name(params) -> T { … }`. A dotted name such as `Teddy.find` or
     // `regex.ucd.gc_mask` declares a method or a namespaced function; the
