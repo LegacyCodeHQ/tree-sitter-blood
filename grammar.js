@@ -50,6 +50,13 @@ export default grammar({
     // leaves a block for the `if`, so the other one fails.
     [$._expression, $._type_name],
     [$._expression, $.struct_expression],
+    // `if x is A.B {` and `if x is .None {`: a pattern then the block, or a
+    // struct pattern. Only the first leaves a block for the `if`.
+    [$.scoped_identifier, $.scoped_type_identifier],
+    [$._pattern, $.struct_pattern],
+    [$._pattern, $.scoped_identifier, $.scoped_type_identifier],
+    // `x is .Some(` continues the pattern or calls the `is` result.
+    [$._pattern, $.tuple_struct_pattern],
   ],
 
   rules: {
@@ -192,12 +199,21 @@ export default grammar({
       optional(","),
     ),
 
+    // `x is .Some(v)` tests a value against a pattern and binds its names.
+    // It binds tighter than `&&`: `known is .Null && !refresh`.
+    is_expression: $ => prec.left(PREC.compare, seq(
+      field("value", $._expression),
+      "is",
+      field("pattern", $._pattern),
+    )),
+
     // `()`, as in a match arm that does nothing: `_ => ()`.
     unit_expression: _ => seq("(", ")"),
 
     _pattern: $ => choice(
       $.wildcard_pattern,
-      $.identifier,
+      // Below a path, so `x is a.B` reads `a.B` as one pattern.
+      prec(-1, $.identifier),
       $.integer_literal,
       $.char_literal,
       $.boolean_literal,
@@ -230,13 +246,15 @@ export default grammar({
 
     remaining_field_pattern: _ => "..",
 
-    // `.Done(value)`, `.Some(c)`.
-    tuple_struct_pattern: $ => seq(
-      field("type", choice($.implicit_variant, $.identifier, $.scoped_identifier)),
+    // `.Done(value)`, `.Some(c)`, `Option.Some(td)`. The sources never use a
+    // plain name such as `Some(x)`. Preferred over reading `x is .Some(v)` as
+    // a call on `x is .Some`.
+    tuple_struct_pattern: $ => prec.dynamic(1, seq(
+      field("type", choice($.implicit_variant, $.scoped_identifier)),
       alias(token.immediate("("), "("),
       sep1($._pattern, ","),
       ")",
-    ),
+    )),
 
     tuple_pattern: $ => seq("(", $._pattern, repeat1(seq(",", $._pattern)), ")"),
 
@@ -340,6 +358,7 @@ export default grammar({
       $.for_expression,
       $.loop_expression,
       $.match_expression,
+      $.is_expression,
       $.unit_expression,
       $.break_expression,
       $.continue_expression,
