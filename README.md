@@ -53,6 +53,9 @@ recognizes. Add `--files` to list each file. The sources are cloned into
 fails if any text falls outside a token or the tree has ERROR or MISSING nodes.
 Rebuild the Node binding first with `npx node-gyp rebuild`.
 
+`bun run highlight-coverage` runs `queries/highlights.scm` over the same files
+and lists any tokens left without a highlight.
+
 The Rust and Go bindings are tested with `cargo test` and `go test ./...`.
 See [AGENTS.md](AGENTS.md) before changing the grammar.
 
