@@ -17,7 +17,32 @@ use lsp_types::{
 
 use analysis::Workspace;
 
+const HELP: &str = "\
+A language server for Blood.
+
+Editors start it and talk to it over standard input and output, using the
+Language Server Protocol; it is not meant to be run by hand.
+
+Usage: blood-language-server [--version | --help]
+
+Options:
+  -V, --version  Print the version and exit
+  -h, --help     Print this help and exit
+";
+
 fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
+    // Any other argument, such as `--stdio` from some clients, still starts the server.
+    match std::env::args().nth(1).as_deref() {
+        Some("--version" | "-V") => {
+            println!("blood-language-server {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            print!("{HELP}");
+            return Ok(());
+        }
+        _ => {}
+    }
     let (connection, io_threads) = Connection::stdio();
     serve(connection)?;
     io_threads.join()?;
