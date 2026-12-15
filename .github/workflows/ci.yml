@@ -9,13 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # The grammar's own checks, so its status does not depend on the other projects.
+  grammar:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: grammar
     steps:
       - uses: actions/checkout@v6
-        with:
-          # The Zed extension test reads the pinned grammar commit from history.
-          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -23,13 +24,33 @@ jobs:
         with:
           bun-version: '1.4.4'
       - run: bun ci
+        working-directory: .
       - run: bun run check:generated
-        working-directory: grammar
       - run: bun run test
-        working-directory: grammar
-      - run: cargo test
       - run: go test ./...
-        working-directory: grammar
+      - run: cargo test -p tree-sitter-blood
+
+  language-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cargo test -p blood-language-server
+
+  extensions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The Zed extension test reads the pinned grammar commit from history.
+          fetch-depth: 0
+      # bun ci builds the grammar's Node binding, which needs Node.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun ci
       - run: bun run test
         working-directory: extensions/zed
       - run: bun run test
