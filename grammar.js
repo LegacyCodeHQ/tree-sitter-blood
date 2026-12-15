@@ -72,6 +72,7 @@ export default grammar({
     _declaration: $ => choice(
       $.const_declaration,
       $.struct_declaration,
+      $.enum_declaration,
       $.function_declaration,
       $.test_declaration,
       $.service_declaration,
@@ -397,6 +398,28 @@ export default grammar({
       "struct",
       field("name", $._type_name),
       field("body", $.field_declaration_list),
+    ),
+
+    // `copy enum ps.Purpose { Program, Plan }` or with field variants:
+    // `priv enum Build { Ready { table: Table }, Refused { reason: str } }`.
+    // Variants are separated by commas; there are no tuple variants.
+    enum_declaration: $ => seq(
+      optional($.visibility_modifier),
+      optional("copy"),
+      "enum",
+      field("name", $._type_name),
+      field("body", $.enum_variant_list),
+    ),
+
+    enum_variant_list: $ => seq(
+      "{",
+      optional(seq(sep1($.enum_variant, ","), optional(","))),
+      "}",
+    ),
+
+    enum_variant: $ => seq(
+      field("name", $.identifier),
+      optional(field("body", $.field_declaration_list)),
     ),
 
     // Fields are separated by commas or by newlines, so commas are optional.
