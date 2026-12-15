@@ -317,3 +317,61 @@ struct SJsonParser {
               scope: (identifier)
               name: (identifier))
             name: (type_identifier)))))))
+
+================================================================================
+Tuple field types
+================================================================================
+
+struct FuncProto {
+    callees: Vec<(u32, u32)>
+    run: (OutcomeData, Vec<DecisionRecord>, Vec<DerivationRecord>)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (tuple_type
+              (type_identifier)
+              (type_identifier)))))
+      (field_declaration
+        name: (identifier)
+        type: (tuple_type
+          (type_identifier)
+          (generic_type
+            type: (type_identifier)
+            type_arguments: (type_arguments
+              (type_identifier)))
+          (generic_type
+            type: (type_identifier)
+            type_arguments: (type_arguments
+              (type_identifier))))))))
+
+================================================================================
+Unit type
+================================================================================
+
+struct Outcome {
+    coe: Result<(), i32>
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_declaration
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        name: (identifier)
+        type: (generic_type
+          type: (type_identifier)
+          type_arguments: (type_arguments
+            (unit_type)
+            (type_identifier)))))))

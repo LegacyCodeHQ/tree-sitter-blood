@@ -69,7 +69,20 @@ export default grammar({
       field("type", $._type),
     ),
 
-    _type: $ => choice($._type_name, $.generic_type, $.array_type, $.slice_type),
+    _type: $ => choice(
+      $._type_name,
+      $.generic_type,
+      $.array_type,
+      $.slice_type,
+      $.tuple_type,
+      $.unit_type,
+    ),
+
+    // `(Slot, bool)`. The sources have two to five elements and no
+    // one-element tuples.
+    tuple_type: $ => seq("(", $._type, repeat1(seq(",", $._type)), ")"),
+
+    unit_type: _ => seq("(", ")"),
 
     // `[u8; 256]`, a fixed-size value. Every element type in the sources is a
     // name and every length a decimal literal.
