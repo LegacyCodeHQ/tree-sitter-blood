@@ -6,6 +6,16 @@ Tree-sitter grammar in [`grammar/`](../../grammar).
 The extension provides file detection, syntax highlighting, bracket matching,
 automatic indentation, and a symbol outline for `.blood` files.
 
+## File icon
+
+The extension includes the **Zed (Default) with Blood** icon theme: Zed's
+default icons plus the Blood drop for `.blood` files. Zed only shows icons from
+the selected icon theme, so choose it with **icon theme selector: toggle**.
+
+`icon_themes/blood.json` copies the default theme's suffix list from Zed's
+source; `bun run sync-icon-theme` regenerates it for the Zed commit pinned in
+`scripts/sync-icon-theme.ts`.
+
 ## Development
 
 In Zed's Extensions view, choose **Install Dev Extension** and select this

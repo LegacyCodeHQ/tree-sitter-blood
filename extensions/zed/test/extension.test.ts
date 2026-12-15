@@ -65,3 +65,13 @@ test("the outline lists declarations", () => {
   const names = query.captures(parser.parse(source).rootNode).filter(c => c.name === "name").map(c => c.node.text);
   expect(names).toEqual(["thorn", "Problem", "ok", '"pcre invalid backreferences are refused cleanly"']);
 });
+
+test("the icon theme keeps Zed's default icons and adds the Blood drop", () => {
+  const theme = JSON.parse(read("icon_themes/blood.json")).themes[0];
+  expect(theme.file_suffixes.blood).toBe("blood");
+  expect(theme.file_icons.blood.path).toBe("./icons/blood.svg");
+  // Without Zed's own suffix list every other file would get the generic icon.
+  expect(theme.file_suffixes.rs).toBe("rust");
+  expect(Object.keys(theme.file_suffixes).length).toBeGreaterThan(100);
+  expect(read("icons/blood.svg")).toContain('viewBox="0 0 16 16"');
+});
