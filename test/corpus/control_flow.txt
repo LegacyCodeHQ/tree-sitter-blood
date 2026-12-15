@@ -1,0 +1,230 @@
+================================================================================
+If, else if and else
+================================================================================
+
+fn progress(verb: str, value: str) needs { Machine } {
+    let on = color(2)
+    if on && env("THORN_VERBOSE") != "1" {
+        let row = "${ink(on,"36","›")}  ${pad(verb,11)}$value"
+        Sys.status(std.bytes.of_str(row))
+    } else if terminal(2) { event(2,"›","36",verb,value) }
+    else { log("$verb $value") }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier))
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    needs: (needs_clause
+      (type_identifier))
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        value: (call_expression
+          function: (identifier)
+          arguments: (arguments
+            (integer_literal))))
+      (expression_statement
+        (if_expression
+          condition: (binary_expression
+            left: (identifier)
+            right: (binary_expression
+              left: (call_expression
+                function: (identifier)
+                arguments: (arguments
+                  (string_literal
+                    (string_content))))
+              right: (string_literal
+                (string_content))))
+          consequence: (block
+            (let_declaration
+              pattern: (identifier)
+              value: (string_literal
+                (interpolation
+                  (call_expression
+                    function: (identifier)
+                    arguments: (arguments
+                      (identifier)
+                      (string_literal
+                        (string_content))
+                      (string_literal
+                        (string_content)))))
+                (string_content)
+                (interpolation
+                  (call_expression
+                    function: (identifier)
+                    arguments: (arguments
+                      (identifier)
+                      (integer_literal))))
+                (interpolation
+                  (identifier))))
+            (expression_statement
+              (call_expression
+                function: (member_expression
+                  value: (identifier)
+                  member: (identifier))
+                arguments: (arguments
+                  (call_expression
+                    function: (member_expression
+                      value: (member_expression
+                        value: (identifier)
+                        member: (identifier))
+                      member: (identifier))
+                    arguments: (arguments
+                      (identifier)))))))
+          alternative: (else_clause
+            (if_expression
+              condition: (call_expression
+                function: (identifier)
+                arguments: (arguments
+                  (integer_literal)))
+              consequence: (block
+                (expression_statement
+                  (call_expression
+                    function: (identifier)
+                    arguments: (arguments
+                      (integer_literal)
+                      (string_literal
+                        (string_content))
+                      (string_literal
+                        (string_content))
+                      (identifier)
+                      (identifier)))))
+              alternative: (else_clause
+                (block
+                  (expression_statement
+                    (call_expression
+                      function: (identifier)
+                      arguments: (arguments
+                        (string_literal
+                          (interpolation
+                            (identifier))
+                          (string_content)
+                          (interpolation
+                            (identifier)))))))))))))))
+
+================================================================================
+If as a value
+================================================================================
+
+fn f() {
+    let n: u64 = if creates == 0u64 { 1000u64 } else { creates }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (if_expression
+          condition: (binary_expression
+            left: (identifier)
+            right: (integer_literal))
+          consequence: (block
+            (expression_statement
+              (integer_literal)))
+          alternative: (else_clause
+            (block
+              (expression_statement
+                (identifier)))))))))
+
+================================================================================
+Statements on one line
+================================================================================
+
+fn f() {
+    if mode == "-V" || mode == "--version" { say("thorn ${Sys.version() ?? ""}"); return }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (if_expression
+          condition: (binary_expression
+            left: (binary_expression
+              left: (identifier)
+              right: (string_literal
+                (string_content)))
+            right: (binary_expression
+              left: (identifier)
+              right: (string_literal
+                (string_content))))
+          consequence: (block
+            (expression_statement
+              (call_expression
+                function: (identifier)
+                arguments: (arguments
+                  (string_literal
+                    (string_content)
+                    (interpolation
+                      (binary_expression
+                        left: (call_expression
+                          function: (member_expression
+                            value: (identifier)
+                            member: (identifier))
+                          arguments: (arguments))
+                        right: (string_literal)))))))
+            (expression_statement
+              (return_expression))))))))
+
+================================================================================
+A block-ending statement is not continued on the next line
+================================================================================
+
+fn hex_value(b: u8) -> i32 {
+    if b >= 97u8 && b <= 102u8 { return (b - 87u8).to_i32() }
+    -1i32
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_identifier)))
+    return_type: (type_identifier)
+    body: (block
+      (expression_statement
+        (if_expression
+          condition: (binary_expression
+            left: (binary_expression
+              left: (identifier)
+              right: (integer_literal))
+            right: (binary_expression
+              left: (identifier)
+              right: (integer_literal)))
+          consequence: (block
+            (expression_statement
+              (return_expression
+                (call_expression
+                  function: (member_expression
+                    value: (parenthesized_expression
+                      (binary_expression
+                        left: (identifier)
+                        right: (integer_literal)))
+                    member: (identifier))
+                  arguments: (arguments)))))))
+      (expression_statement
+        (unary_expression
+          operand: (integer_literal))))))

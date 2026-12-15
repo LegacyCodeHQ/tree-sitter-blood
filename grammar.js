@@ -30,6 +30,7 @@ const PREC = {
   unary: 11,
   call: 12,
   member: 12,
+  block_statement: 13,
 };
 
 // One or more `rule`s separated by `separator`.
@@ -44,6 +45,9 @@ export default grammar({
     // `std.Option.None` is a member_expression until a `{` makes it the name
     // of a struct_expression, which may be any number of names later.
     [$._expression, $.scoped_identifier, $.scoped_type_identifier],
+    // In `if x {`, `x {` could begin a struct literal. Only the block reading
+    // leaves a block for the `if`, so the other one fails.
+    [$._expression, $._type_name],
   ],
 
   rules: {
@@ -107,7 +111,21 @@ export default grammar({
       field("value", $._expression),
     ),
 
-    expression_statement: $ => $._expression,
+    // A statement that ends with a block, such as an `if`, ends at its `}`:
+    // a following line `-1i32` is a new statement, as in Rust.
+    expression_statement: $ => choice($._expression, $._expression_ending_with_block),
+
+    _expression_ending_with_block: $ => prec(PREC.block_statement, choice($.if_expression)),
+
+    // An expression: `let n: u64 = if c { 1 } else { 0 }`. No `if let`.
+    if_expression: $ => prec.right(seq(
+      "if",
+      field("condition", $._expression),
+      field("consequence", $.block),
+      optional(field("alternative", $.else_clause)),
+    )),
+
+    else_clause: $ => seq("else", choice($.block, $.if_expression)),
 
     // Files in one namespace share a scope; Blood has no imports. Package
     // manifests have no namespace line.
@@ -192,6 +210,7 @@ export default grammar({
       $.struct_expression,
       $.return_expression,
       $.call_expression,
+      $.if_expression,
     ),
 
     // `f(x)`, `nodes.len()`, and `Vec.new<Slot>()`: type arguments follow
