@@ -8,9 +8,9 @@ use std::str::FromStr;
 
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification as _};
-use lsp_types::request::{GotoDefinition, Request as _};
+use lsp_types::request::{GotoDefinition, References, Request as _};
 use lsp_types::{
-    GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ServerCapabilities,
+    GotoDefinitionParams, GotoDefinitionResponse, InitializeParams, Location, OneOf, Position, Range, ReferenceParams, ServerCapabilities,
     TextDocumentSyncCapability, TextDocumentSyncKind, Uri,
 };
 
@@ -27,6 +27,7 @@ pub fn capabilities() -> ServerCapabilities {
     ServerCapabilities {
         text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
         definition_provider: Some(OneOf::Left(true)),
+        references_provider: Some(OneOf::Left(true)),
         ..ServerCapabilities::default()
     }
 }
@@ -39,6 +40,8 @@ pub fn serve(connection: Connection) -> Result<(), Box<dyn Error + Sync + Send>>
     let mut workspace = Workspace::new();
     for root in workspace_roots(&params) {
         workspace.load_dir(&root);
+        // Editors show a server's stderr in their language server logs.
+        eprintln!("indexed {} ({} files)", root.display(), workspace.len());
     }
 
     for message in &connection.receiver {
@@ -87,14 +90,26 @@ fn handle_request(workspace: &Workspace, request: Request) -> Response {
                 .and_then(|params| definition(workspace, params));
             Response::new_ok(request.id, result)
         }
-        _ => Response::new_err(request.id, lsp_server::ErrorCode::MethodNotFound as i32, format!("unsupported request {}", request.method)),
+        References::METHOD => {
+            let result = serde_json::from_value::<ReferenceParams>(request.params)
+                .ok()
+                .map(|params| references(workspace, params));
+            Response::new_ok(request.id, result)
+        }
+        _ => {
+            eprintln!("unsupported request {}", request.method);
+            Response::new_err(request.id, lsp_server::ErrorCode::MethodNotFound as i32, format!("unsupported request {}", request.method))
+        }
     }
 }
 
 fn definition(workspace: &Workspace, params: GotoDefinitionParams) -> Option<GotoDefinitionResponse> {
     let position = params.text_document_position_params;
     let path = path_of(&position.text_document.uri)?;
-    let document = workspace.document(&path)?;
+    let Some(document) = workspace.document(&path) else {
+        eprintln!("definition: {} is not indexed", path.display());
+        return None;
+    };
     let offset = document.offset(position.position.line, position.position.character);
     let locations: Vec<Location> = workspace
         .definition(&path, offset)
@@ -109,7 +124,35 @@ fn definition(workspace: &Workspace, params: GotoDefinitionParams) -> Option<Got
             ))
         })
         .collect();
+    eprintln!(
+        "definition at {}:{}:{}: {} found",
+        path.display(),
+        position.position.line + 1,
+        position.position.character + 1,
+        locations.len()
+    );
     (!locations.is_empty()).then_some(GotoDefinitionResponse::Array(locations))
+}
+
+fn location(workspace: &Workspace, target: &analysis::Target) -> Option<Location> {
+    let document = workspace.document(&target.path)?;
+    let (start_line, start_char) = document.position(target.start);
+    let (end_line, end_char) = document.position(target.end);
+    Some(Location::new(uri_of(&target.path)?, Range::new(Position::new(start_line, start_char), Position::new(end_line, end_char))))
+}
+
+fn references(workspace: &Workspace, params: ReferenceParams) -> Vec<Location> {
+    let position = params.text_document_position;
+    let Some(path) = path_of(&position.text_document.uri) else { return vec![] };
+    let Some(document) = workspace.document(&path) else { return vec![] };
+    let offset = document.offset(position.position.line, position.position.character);
+    let found: Vec<Location> = workspace
+        .references(&path, offset, params.context.include_declaration)
+        .iter()
+        .filter_map(|target| location(workspace, target))
+        .collect();
+    eprintln!("references at {}:{}:{}: {} found", path.display(), position.position.line + 1, position.position.character + 1, found.len());
+    found
 }
 
 fn handle_notification(workspace: &mut Workspace, notification: Notification) {
@@ -181,6 +224,13 @@ mod tests {
         let Message::Response(found) = client.receiver.recv().unwrap() else { panic!("expected a response") };
         assert_eq!(found.response_result.unwrap(), json!([{ "uri": native,
             "range": { "start": { "line": 1, "character": 3 }, "end": { "line": 1, "character": 5 } } }]));
+
+        client.sender.send(request(4, "textDocument/references", json!({
+            "textDocument": { "uri": native }, "position": { "line": 1, "character": 3 },
+            "context": { "includeDeclaration": false } }))).unwrap();
+        let Message::Response(uses) = client.receiver.recv().unwrap() else { panic!("expected a response") };
+        assert_eq!(uses.response_result.unwrap(), json!([{ "uri": main,
+            "range": { "start": { "line": 2, "character": 4 }, "end": { "line": 2, "character": 6 } } }]));
 
         client.sender.send(request(3, "shutdown", json!(null))).unwrap();
         client.receiver.recv().unwrap();

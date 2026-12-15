@@ -88,6 +88,10 @@ impl Workspace {
         self.documents.insert(path, Document::parse(text));
     }
 
+    pub fn len(&self) -> usize {
+        self.documents.len()
+    }
+
     pub fn document(&self, path: &Path) -> Option<&Document> {
         self.documents.get(path)
     }
@@ -125,6 +129,43 @@ impl Workspace {
     pub fn definition(&self, path: &Path, offset: usize) -> Vec<Target> {
         let Some(document) = self.documents.get(path) else { return vec![] };
         let Some(node) = name_at(document, offset) else { return vec![] };
+        self.resolve(&self.declarations(), path, document, node)
+    }
+
+    /// Every use of the name at `offset` in `path`: each name in the workspace that resolves to
+    /// the same declaration, and the declaration itself when `include_declaration` is set.
+    pub fn references(&self, path: &Path, offset: usize, include_declaration: bool) -> Vec<Target> {
+        let Some(document) = self.documents.get(path) else { return vec![] };
+        let Some(node) = name_at(document, offset) else { return vec![] };
+        let declarations = self.declarations();
+        let targets = self.resolve(&declarations, path, document, node);
+        if targets.is_empty() {
+            return vec![];
+        }
+        let name = strip_raw(document.text_of(node));
+        let mut found = Vec::new();
+        for (other_path, other) in &self.documents {
+            let mut stack = vec![other.tree.root_node()];
+            while let Some(candidate) = stack.pop() {
+                let mut cursor = candidate.walk();
+                stack.extend(candidate.named_children(&mut cursor));
+                if !matches!(candidate.kind(), "identifier" | "type_identifier") || strip_raw(other.text_of(candidate)) != name {
+                    continue;
+                }
+                let here = target(other_path, candidate);
+                let is_declaration = targets.contains(&here);
+                if is_declaration && !include_declaration {
+                    continue;
+                }
+                if is_declaration || self.resolve(&declarations, other_path, other, candidate).iter().any(|t| targets.contains(t)) {
+                    found.push(here);
+                }
+            }
+        }
+        found
+    }
+
+    fn resolve(&self, declarations: &[Declaration], path: &Path, document: &Document, node: Node) -> Vec<Target> {
         let name = strip_raw(document.text_of(node));
 
         if is_declaration_name(node) {
@@ -141,7 +182,6 @@ impl Workspace {
         if segments.len() > 1 && local_root(document, node).is_some() {
             return vec![];
         }
-        let declarations = self.declarations();
         let (last, prefix) = segments.split_last().expect("a name has a segment");
         let owner = prefix.last();
         let members: Vec<Target> = match owner {
@@ -567,6 +607,57 @@ mod tests {
         assert!(definitions(&[("lib.blood", lib), ("main.blood", main)], "main.blood").is_empty());
     }
 
+    /// Each reference to the name at the `|` in `marked_path`, as `file:line:column`.
+    fn references(files: &[(&str, &str)], marked_path: &str, include_declaration: bool) -> Vec<String> {
+        let mut files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+        let entry = files.iter_mut().find(|(p, _)| p == marked_path).expect("marked file");
+        let offset = entry.1.find('|').expect("a | marks the cursor");
+        entry.1.remove(offset);
+        let refs: Vec<(&str, &str)> = files.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
+        let w = workspace(&refs);
+        let mut found: Vec<(String, u32, u32)> = w
+            .references(Path::new(marked_path), offset, include_declaration)
+            .into_iter()
+            .map(|t| {
+                let (line, column) = w.document(&t.path).unwrap().position(t.start);
+                (t.path.display().to_string(), line + 1, column + 1)
+            })
+            .collect();
+        found.sort();
+        found.into_iter().map(|(path, line, column)| format!("{path}:{line}:{column}")).collect()
+    }
+
+    #[test]
+    fn references_to_a_function_across_files() {
+        let native = "fn ok(rc: i32) needs { Sys } fails { Problem } {}\n";
+        let main = "fn main() {\n    ok(fd)?\n    ok|(lock)?\n}\n";
+        let files = [("native.blood", native), ("main.blood", main)];
+        assert_eq!(references(&files, "main.blood", true), ["main.blood:2:5", "main.blood:3:5", "native.blood:1:4"]);
+        assert_eq!(references(&files, "main.blood", false), ["main.blood:2:5", "main.blood:3:5"]);
+    }
+
+    #[test]
+    fn references_from_the_declaration() {
+        let native = "fn ok|(rc: i32) {}\n";
+        let main = "fn main() {\n    ok(fd)?\n}\n";
+        let files = [("native.blood", native), ("main.blood", main)];
+        assert_eq!(references(&files, "native.blood", true), ["main.blood:2:5", "native.blood:1:4"]);
+    }
+
+    #[test]
+    fn references_to_a_local_stay_in_its_scope() {
+        let main = "fn f() -> u64 {\n    let width| = 4\n    width + width\n}\nfn g(width: u64) -> u64 { width }\n";
+        assert_eq!(references(&[("main.blood", main)], "main.blood", true), ["main.blood:2:9", "main.blood:3:5", "main.blood:3:13"]);
+    }
+
+    #[test]
+    fn references_to_a_type() {
+        let model = "struct Problem { message: str }\n";
+        let main = "fn problem(message: str) -> Problem| { Problem { message } }\n";
+        let files = [("model.blood", model), ("main.blood", main)];
+        assert_eq!(references(&files, "main.blood", true), ["main.blood:1:29", "main.blood:1:39", "model.blood:1:8"]);
+    }
+
     #[test]
     fn positions_count_utf16_units() {
         let document = Document::parse("let s = \"café 🚀\"\nx\n".to_string());
@@ -616,5 +707,29 @@ mod real_sources {
             top.sort_by(|a, b| b.1.cmp(&a.1));
             println!("{project}: {resolved}/{calls} plain calls resolve; most common misses: {:?}", &top[..top.len().min(8)]);
         }
+    }
+}
+
+#[cfg(test)]
+mod real_sources_timing {
+    use super::*;
+
+    /// Times a references search for a widely used function. Run with
+    /// `cargo test --release -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn references_are_fast_enough() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../grammar/.sources/psychoscript/blood");
+        let mut workspace = Workspace::new();
+        workspace.load_dir_including_hidden(&root);
+        let (path, document) = workspace
+            .documents
+            .iter()
+            .find(|(p, _)| p.ends_with("psychoscript/src/vm.blood"))
+            .expect("vm.blood");
+        let offset = document.text.find("vm_throw_type(").expect("a call");
+        let started = std::time::Instant::now();
+        let found = workspace.references(path, offset, true);
+        println!("{} references in {:?}", found.len(), started.elapsed());
     }
 }

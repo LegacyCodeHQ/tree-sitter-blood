@@ -8,6 +8,8 @@ It indexes every `.blood` file in the workspace and supports:
 - Go to definition: functions, types, constants, services and layers across
   files; methods such as `Teddy.from_strs`; enum variants; service operations;
   and local variables, parameters and pattern bindings.
+- Find references: every use of a name that resolves to the same declaration,
+  across the workspace for top-level names and within scope for locals.
 
 Blood has no imports, so names resolve across all files in the workspace.
 Members of a local value, such as `lines.len()`, need type information and are
