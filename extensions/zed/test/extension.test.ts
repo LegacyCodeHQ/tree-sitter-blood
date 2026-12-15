@@ -34,7 +34,9 @@ test("the manifest starts the language server for Blood files", () => {
   const manifest = read("extension.toml");
   expect(manifest).toMatch(/^\[language_servers\.blood-language-server\]$/m);
   expect(manifest).toMatch(/^languages = \["Blood"\]$/m);
-  expect(read("src/lib.rs")).toContain('which("blood-language-server")');
+  const source = read("src/lib.rs");
+  expect(source).toContain('const SERVER: &str = "blood-language-server";');
+  expect(source).toContain("worktree.which(SERVER)");
 });
 
 test("the pinned commit has the node types the queries were written against", () => {
@@ -67,4 +69,15 @@ test("the outline lists declarations", () => {
   const query = new Parser.Query(Blood as any, read("languages/blood/outline.scm"));
   const names = query.captures(parser.parse(source).rootNode).filter(c => c.name === "name").map(c => c.node.text);
   expect(names).toEqual(["thorn", "Problem", "ok", '"pcre invalid backreferences are refused cleanly"']);
+});
+
+test("the extension downloads every platform the release workflow builds", () => {
+  // The workflow names archives blood-language-server-<target>; the extension must ask for the same.
+  const workflow = readFileSync(join(repo, ".github/workflows/language-server-release.yml"), "utf8");
+  const built = [...workflow.matchAll(/target: ([a-z0-9_-]+) \}/g)].map(m => m[1]).sort();
+  const source = read("src/lib.rs");
+  const asked = [...source.matchAll(/=> "([a-z0-9_]+-[a-z0-9_-]+)",/g)].map(m => m[1]).sort();
+  expect(built.length).toBe(5);
+  expect(asked).toEqual(built);
+  expect(source).toContain('"LegacyCodeHQ/tree-sitter-blood"');
 });

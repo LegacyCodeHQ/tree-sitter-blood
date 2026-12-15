@@ -6,6 +6,13 @@ Tree-sitter grammar in [`grammar/`](../../grammar).
 The extension provides file detection, syntax highlighting, bracket matching,
 automatic indentation, and a symbol outline for `.blood` files.
 
+## Language server
+
+The extension starts `blood-language-server` from your PATH when it is
+installed there. Otherwise it downloads the server for your platform from this
+repository's latest GitHub release, pre-releases included, and reuses it until
+a newer release appears.
+
 ## Development
 
 In Zed's Extensions view, choose **Install Dev Extension** and select this
