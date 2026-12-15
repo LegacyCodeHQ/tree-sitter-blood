@@ -1,0 +1,53 @@
+name: Grammar release
+
+# Push a tag such as `grammar-v0.0.1` to test the grammar and publish
+# @legacycodehq/tree-sitter-blood to npm. npm trusts this workflow as the package's publisher,
+# so no token is stored, and the package carries provenance pointing at this run.
+on:
+  push:
+    tags: ['grammar-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish-npm:
+    if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun ci
+      - name: Check the tag matches every grammar version
+        working-directory: grammar
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#grammar-v}"
+          npm_version=$(node -p 'require("./package.json").version')
+          json_version=$(node -p 'require("./tree-sitter.json").metadata.version')
+          cargo_version=$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f2)
+          for v in "$npm_version" "$json_version" "$cargo_version"; do
+            test "$v" = "$tag" || { echo "tag $tag does not match versions $npm_version, $json_version, $cargo_version"; exit 1; }
+          done
+      - run: bun run check:generated
+        working-directory: grammar
+      - run: bun run test
+        working-directory: grammar
+      - name: Publish to npm
+        working-directory: grammar
+        shell: bash
+        run: |
+          # A version with a suffix, such as 0.0.2-alpha.0, must not become `latest`.
+          if [[ "${GITHUB_REF_NAME#grammar-v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
+          npm publish --access public --provenance --tag "$dist_tag"

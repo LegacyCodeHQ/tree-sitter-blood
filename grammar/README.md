@@ -41,6 +41,15 @@ These choices are not settled by the sources:
   sources follows this, but the real rule may differ.
 - `recur(…)` inside `loop (…)` parses as an ordinary call.
 
+## Releases
+
+Pushing a tag such as `grammar-v0.0.1` runs
+`.github/workflows/grammar-release.yml`, which checks the tag matches the
+version in `package.json`, `tree-sitter.json` and `Cargo.toml`, tests the
+grammar, and publishes it to npm with provenance. npm trusts that workflow as
+the package's publisher, so no token is stored. Versions with a suffix, such as
+`0.0.2-alpha.0`, publish under the `next` tag.
+
 ## Development
 
 Requires [Bun](https://bun.sh/), Node.js, and a C compiler.
