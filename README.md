@@ -17,6 +17,23 @@ Blood 0.0.2, as written in code built with that compiler:
 Syntax is added only when these sources use it. Results will be checked against
 Blood's own parser once the compiler is released.
 
+## To revisit when the compiler ships
+
+These choices are not settled by the sources:
+
+- Node names for `assert` and `fail`. `assert` needs the `std.test.Asserts`
+  service, so it may be a library operation rather than built-in syntax.
+  `assert_expression` and `fail_expression` are placeholders.
+- Precedence of `&`, `^` and `|` against comparisons, and of `??`. The sources
+  always parenthesize these mixes; the grammar follows Rust, with `??` loosest
+  and right-associative.
+- Where `requires` goes relative to `needs` and `fails`. The sources never
+  combine them.
+- Newlines. A `(`, `[`, `<` or `.` that touches the previous token continues an
+  expression; one after whitespace starts something new. Every case in the
+  sources follows this, but the real rule may differ.
+- `recur(…)` inside `loop (…)` parses as an ordinary call.
+
 ## Development
 
 Requires [Bun](https://bun.sh/), Node.js, and a C compiler.

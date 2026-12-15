@@ -327,7 +327,7 @@ export default grammar({
     ),
 
     // `fail problem("…")` fails with an error from the function's `fails`
-    // list.
+    // list. The node name is a placeholder; see the README.
     fail_expression: $ => prec.right(seq("fail", $._expression)),
 
     // `fork { … }` runs the block in a worker and gives a handle, read later
@@ -583,7 +583,9 @@ export default grammar({
     move_expression: $ => prec(PREC.unary, seq("move", $._expression)),
 
     // `assert buf.items.len() == total`. An expression, as in a match arm:
-    // `ps.Value.Bool { value: b } => assert b`. It takes no message.
+    // `ps.Value.Bool { value: b } => assert b`. It takes no message, and
+    // outside tests it needs `std.test.Asserts`, so it may be a library
+    // operation. The node name is a placeholder; see the README.
     assert_expression: $ => prec.right(seq("assert", $._expression)),
 
     // An expression, as in a match arm: `.None => return .None`. A bare
