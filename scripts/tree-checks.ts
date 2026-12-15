@@ -28,10 +28,53 @@ const checks: Record<string, string> = {
   "`is` testing an `&&` or `||`": "(is_expression value: (binary_expression operator: [\"&&\" \"||\"])) @x",
   "range inside an operator": "(binary_expression [(range_expression)]) @x",
   "assignment inside an operator": "(binary_expression [(assignment_expression) (compound_assignment_expression)]) @x",
+  "chained comparison, as from a misread generic call": "(binary_expression left: (binary_expression operator: [\"<\" \">\" \"<=\" \">=\" \"==\" \"!=\"]) operator: [\"<\" \">\" \"<=\" \">=\" \"==\" \"!=\"]) @x",
+  "`is` against a bare name, which matches anything": "(is_expression pattern: (identifier)) @x",
 };
 const queries = Object.fromEntries(Object.entries(checks).map(([k, q]) => [k, new Parser.Query(Blood as any, q)]));
 const hits: Record<string, string[]> = {};
 // Two statements of one block on the same line with no `;` between them: a misplaced split.
+// Statement-like checks that need the order of children, not just a tree shape.
+const SEPARATED = new Set(["match_block", "list_expression", "field_initializer_list", "field_declaration_list"]);
+const VALUES = new Set(["identifier", "integer_literal", "float_literal", "string_literal", "char_literal", "boolean_literal", "member_expression", "implicit_variant", "unit_expression"]);
+// Operators that start a continuation line somewhere in the sources.
+const CONTINUING = new Set(["&&", "||", "&", "+", "==", "|", "??"]);
+function orderChecks(tree: Parser.Tree, src: string, path: string, hits: Record<string, string[]>) {
+  const where = (n: Parser.SyntaxNode) => `${path.split("/").pop()}:${n.startPosition.row + 1}: ${src.slice(n.startIndex, n.endIndex).replace(/\s+/g, " ").slice(0, 80)}`;
+  const cursor = tree.walk();
+  let done = false;
+  while (!done) {
+    const node = cursor.currentNode;
+    const kids = node.namedChildren.filter(k => !["comment", "doc_comment"].includes(k.type));
+    // A repeat such as `[0; 16]` has a value and a length, not two items.
+    if (SEPARATED.has(node.type) && !node.childForFieldName("length")) {
+      for (let i = 1; i < kids.length; i++) {
+        const a = kids[i - 1], b = kids[i];
+        // A match arm carries its own trailing comma, so look at its last character too.
+        if (a.endPosition.row === b.startPosition.row && !src.slice(a.endIndex - 1, b.startIndex).includes(",")) {
+          (hits["two items on one line without ,"] ??= []).push(where(node));
+        }
+      }
+    }
+    if (node.type === "block") {
+      kids.slice(0, -1).forEach(k => {
+        if (k.type === "expression_statement" && VALUES.has(k.namedChildren[0]?.type ?? "")) (hits["lone value in the middle of a block"] ??= []).push(where(k));
+      });
+    }
+    if (node.type === "binary_expression") {
+      const op = node.childForFieldName("operator");
+      if (op && !CONTINUING.has(op.type)) {
+        const lineStart = src.lastIndexOf("\n", op.startIndex - 1) + 1;
+        if (/^\s*$/.test(src.slice(lineStart, op.startIndex))) (hits["line starts with an operator the sources never continue with"] ??= []).push(where(node));
+      }
+    }
+    if (cursor.gotoFirstChild()) continue;
+    while (!cursor.gotoNextSibling()) {
+      if (!cursor.gotoParent()) { done = true; break; }
+    }
+  }
+}
+
 function sameLineSplits(tree: Parser.Tree, src: string, path: string, out: string[]) {
   const cursor = tree.walk();
   let done = false;
@@ -56,12 +99,14 @@ for (const path of files(join(root, ".sources"))) {
   const src = readFileSync(path, "utf8");
   const tree = parser.parse((i: number) => src.slice(i, i + 4096));
   sameLineSplits(tree, src, path, (hits["two statements on one line without ;"] ??= []));
+  orderChecks(tree, src, path, hits);
   for (const [k, q] of Object.entries(queries)) for (const c of q.captures(tree.rootNode)) {
     (hits[k] ??= []).push(`${path.split("/").pop()}:${c.node.startPosition.row + 1}: ${src.slice(c.node.startIndex, c.node.endIndex).replace(/\s+/g, " ").slice(0, 80)}`);
   }
 }
 let total = 0;
-for (const k of [...Object.keys(checks), "two statements on one line without ;"]) {
+const ORDER = ["two statements on one line without ;", "two items on one line without ,", "lone value in the middle of a block", "line starts with an operator the sources never continue with"];
+for (const k of [...Object.keys(checks), ...ORDER]) {
   const h = hits[k] ?? [];
   total += h.length;
   console.log(`${String(h.length).padStart(5)}  ${k}`);
