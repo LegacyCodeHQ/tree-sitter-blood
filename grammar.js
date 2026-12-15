@@ -17,20 +17,21 @@ const typeIdentifier = $ => alias($.identifier, $.type_identifier);
 // without parentheses; those levels follow Rust, with `??` loosest.
 const PREC = {
   assign: 0,
-  coalesce: 1,
-  or: 2,
-  and: 3,
-  compare: 4,
-  bitor: 5,
-  bitxor: 6,
-  bitand: 7,
-  shift: 8,
-  additive: 9,
-  multiplicative: 10,
-  unary: 11,
-  call: 12,
-  member: 12,
-  block_statement: 13,
+  range: 1,
+  coalesce: 2,
+  or: 3,
+  and: 4,
+  compare: 5,
+  bitor: 6,
+  bitxor: 7,
+  bitand: 8,
+  shift: 9,
+  additive: 10,
+  multiplicative: 11,
+  unary: 12,
+  call: 13,
+  member: 13,
+  block_statement: 14,
 };
 
 // One or more `rule`s separated by `separator`.
@@ -204,6 +205,8 @@ export default grammar({
       $.unary_expression,
       $.binary_expression,
       $.parenthesized_expression,
+      $.index_expression,
+      $.range_expression,
       $.assignment_expression,
       $.compound_assignment_expression,
       $.member_expression,
@@ -302,6 +305,22 @@ export default grammar({
     },
 
     parenthesized_expression: $ => seq("(", $._expression, ")"),
+
+    // `a[i]`, `s[a..b]`. The `[` touches the value, as in every index in the
+    // sources, so a `[` that starts a line begins a new statement.
+    index_expression: $ => prec(PREC.call, seq(
+      field("value", $._expression),
+      alias(token.immediate("["), "["),
+      field("index", $._expression),
+      "]",
+    )),
+
+    // `a..b`, end excluded. The sources have no open ranges such as `a..`.
+    range_expression: $ => prec.left(PREC.range, seq(
+      field("start", $._expression),
+      "..",
+      field("end", $._expression),
+    )),
 
     // Assignment is an expression because match arms use it:
     // `.Ok(id) => prog_id = id`.
