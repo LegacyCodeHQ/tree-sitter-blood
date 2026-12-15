@@ -84,3 +84,33 @@ fn heap_store_u16_le(mut data: [u8], at: u64, v: u16) {
     body: (block
       (expression_statement
         (return_expression)))))
+
+================================================================================
+Hex and underscore integers
+================================================================================
+
+fn f() {
+    let h1: u32 = 0xEFCDAB89u32
+    let cap: u64 = 2_097_152u64
+    let ns_last_oid: u32 = 0xffff_ffffu32
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_declaration
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (integer_literal))
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (integer_literal))
+      (let_declaration
+        pattern: (identifier)
+        type: (type_identifier)
+        value: (integer_literal)))))

@@ -314,9 +314,8 @@ export default grammar({
       field("name", typeIdentifier($)),
     ),
 
-    // `0`, `0u32`, `1i32`. Hex and `_` separators come with the expressions
-    // that use them.
-    integer_literal: _ => /[0-9]+(u8|u16|u32|u64|i16|i32|i64)?/,
+    // `0`, `0u32`, `0xEFCDAB89u32`, `2_097_152u64`.
+    integer_literal: _ => /(0x[0-9A-Fa-f_]+|[0-9][0-9_]*)(u8|u16|u32|u64|i16|i32|i64)?/,
 
     // `r#test` writes a keyword as a name.
     identifier: _ => /(r#)?[A-Za-z_][A-Za-z0-9_]*/,
