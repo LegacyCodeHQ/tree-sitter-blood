@@ -31,3 +31,11 @@ bun run package # build build/blood-<version>.vsix
 
 `bun run package` builds `build/blood-<version>.vsix`. Install it from
 VS Code's Extensions view: **…** → **Install from VSIX…**.
+
+## Releases
+
+Pushing a tag such as `vscode/v0.0.1`, matching the version in
+`package.json`, runs `.github/workflows/vscode-release.yml`. It tests and
+packages the extension, publishes the package to the VS Code Marketplace as the
+`vscode-marketplace` deployment, through the publisher's Trusted Publishing
+policy `vscode-release`, and attaches it to a GitHub release.

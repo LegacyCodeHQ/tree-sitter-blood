@@ -1,0 +1,90 @@
+name: vscode release
+
+# Push a tag such as `vscode/v0.0.1` to release the VS Code extension in extensions/vscode:
+# - VS Code Marketplace: legacycodehq.blood, deployed to the `vscode-marketplace` environment
+# - GitHub: a release with the .vsix attached
+# The Marketplace trusts this workflow file and that environment by name (its Trusted Publishing
+# policy `vscode-release`), so no token is stored. Renaming either breaks publishing until the
+# policy is updated.
+on:
+  push:
+    tags: ['vscode/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'LegacyCodeHQ/tree-sitter-blood'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: extensions/vscode
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun ci
+        working-directory: .
+      - name: Check the tag matches the extension version
+        id: version
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#vscode/v}"
+          version=$(node -p 'require("./package.json").version')
+          test "$version" = "$tag" || { echo "tag $tag does not match version $version"; exit 1; }
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+      - run: bun run test
+      - run: bun run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: extensions/vscode/build/blood-${{ steps.version.outputs.version }}.vsix
+
+  # Every store gets the same package the verify job tested.
+  publish-marketplace:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: vscode-marketplace
+      url: https://marketplace.visualstudio.com/items?itemName=legacycodehq.blood
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath "blood-${{ needs.verify.outputs.version }}.vsix"
+
+  github-release:
+    needs: [verify, publish-marketplace]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        shell: bash
+        run: |
+          notes="The Blood extension for VS Code.
+
+          - VS Code Marketplace: [legacycodehq.blood](https://marketplace.visualstudio.com/items?itemName=legacycodehq.blood)
+          - The .vsix below, for installing by hand with **Install from VSIX…**"
+          gh release create "$GITHUB_REF_NAME" "blood-$VERSION.vsix" --verify-tag \
+            --title "vscode $VERSION" --notes "$notes"
