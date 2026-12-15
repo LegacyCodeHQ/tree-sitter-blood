@@ -256,6 +256,7 @@ export default grammar({
       $.unary_expression,
       $.binary_expression,
       $.parenthesized_expression,
+      $.tuple_expression,
       $.index_expression,
       $.range_expression,
       $.assignment_expression,
@@ -372,6 +373,9 @@ export default grammar({
     },
 
     parenthesized_expression: $ => seq("(", $._expression, ")"),
+
+    // `(qv, rv)`. The sources have no one-element tuples.
+    tuple_expression: $ => seq("(", $._expression, repeat1(seq(",", $._expression)), ")"),
 
     // `a[i]`, `s[a..b]`. The `[` touches the value, as in every index in the
     // sources, so a `[` that starts a line begins a new statement.
