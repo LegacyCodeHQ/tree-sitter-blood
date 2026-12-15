@@ -1,4 +1,4 @@
-name: Grammar release
+name: tree-sitter-blood release
 
 # Push a tag such as `tree-sitter-blood-v0.0.1` to test the grammar and publish
 # @legacycodehq/tree-sitter-blood to npm. npm trusts this workflow as the package's publisher,
